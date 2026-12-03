@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="as"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সোণৰ অসম - 108 Songs FINAL</title>
+<title>সোণৰ অসম - 108 Songs FINAL + গাঁৱৰ বজাৰ</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <style>
@@ -31,9 +31,10 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 .reel-card{background:#111;border:1px solid gold;border-radius:16px;margin:10px;overflow:hidden}
 #privateBox{position:fixed;bottom:80px;left:12px;width:92%;max-width:380px;height:460px;background:#111;border:2px solid gold;border-radius:18px;z-index:99998;display:none;flex-direction:column;overflow:hidden}
 .membership-real{position:relative;width:100%;max-width:520px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 0 25px rgba(212,175,55,0.5);border:2px solid #d4af37;aspect-ratio:16/10;background:#000}
+.bazar-input{width:100%;padding:11px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:8px;box-sizing:border-box}
 </style></head><body>
-<div class="header" onclick="goHome()"><div style="display:flex;align-items:center;gap:10px"><img src="logo.jpg" class="logo-box" onerror="this.style.display='none'"><div><h2 style="margin:0;color:gold;font-size:18px">সোণৰ অসম</h2><p style="margin:0;color:#aaa;font-size:10px">108 Songs FINAL</p></div></div><div id="authArea"></div></div>
-<div class="districts" id="districtList"></div><div id="feed"></div><div id="reelsFeed" style="display:none"></div>
+<div class="header" onclick="goHome()"><div style="display:flex;align-items:center;gap:10px"><img src="logo.jpg" class="logo-box" onerror="this.style.display='none'"><div><h2 style="margin:0;color:gold;font-size:18px">সোণৰ অসম</h2><p style="margin:0;color:#aaa;font-size:10px">108 Songs + গাঁৱৰ বজাৰ</p></div></div><div id="authArea"></div></div>
+<div class="districts" id="districtList"></div><div id="feed"></div><div id="reelsFeed" style="display:none"></div><div id="bazarFeed" style="display:none"></div>
 <div id="profilePage"><div class="profileHeader">
 <div style="display:flex;justify-content:space-between;margin-bottom:15px"><button onclick="closeProfile()" style="padding:7px 14px;border-radius:20px;background:#1a1a1a;color:#fff;border:1px solid #444">Back</button><button onclick="logout()" style="padding:7px 14px;border-radius:20px;background:#ff2222;color:#fff;border:0">Logout</button></div>
 <div id="bigPicArea"></div><h2 id="profName" style="color:gold;margin:10px 0"></h2>
@@ -45,7 +46,7 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 <div id="statFollowingBox" style="cursor:pointer;border:2px solid gold;background:#1a1a1a"><b id="myFollowingCount">0</b><span style="font-size:11px;color:gold">Following ▼</span><div id="followingListDiv" style="display:none;margin-top:8px;max-height:250px;overflow-y:auto;text-align:left;background:#000;border-radius:10px;padding:4px"></div></div>
 </div>
 </div><div style="padding:10px"><h3 style="color:gold;padding:0 10px">মোৰ Posts + Reels</h3><div id="myPosts"></div></div></div>
-<div class="bottom-nav"><button class="active" onclick="switchTab('home',this)"><span class="icon">🏠</span>Home</button><button onclick="switchTab('reels',this)"><span class="icon">🎵</span>Reels</button><div class="upload-center" onclick="openReelsUpload()">+</div><button onclick="toggleInbox()"><span class="icon">💬</span>Inbox</button><button onclick="openProfilePage()"><span class="icon">👤</span>Profile</button></div>
+<div class="bottom-nav"><button class="active" onclick="switchTab('home',this)"><span class="icon">🏠</span>Home</button><button onclick="switchTab('reels',this)"><span class="icon">🎵</span>Reels</button><div class="upload-center" onclick="openReelsUpload()">+</div><button onclick="switchTab('bazar',this)"><span class="icon">🛒</span>বজাৰ</button><button onclick="openProfilePage()"><span class="icon">👤</span>Profile</button></div>
 <div id="reelsModal"><div class="reelsBox"><h3 style="color:gold;text-align:center;margin:0 0 12px 0">HD Reels Upload</h3><input type="file" id="reelFile" accept="video/*" style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"><input type="text" id="reelTitle" placeholder="গানৰ নাম লিখা..." style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"><select id="reelDist" style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"></select><div class="progressBar" id="progBar"><div class="progressFill" id="progFill"></div></div><p id="uploadStatus" style="font-size:12px;color:#aaa;text-align:center;margin:8px 0"></p><div style="display:flex;gap:8px"><button onclick="closeReelsUpload()" style="flex:1;padding:10px;border-radius:20px;background:#222;color:#fff;border:1px solid #444">Cancel</button><button onclick="uploadReelNow()" style="flex:1;padding:10px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">Upload</button></div></div></div>
 <div id="privateBox"><div style="background:#000;padding:10px;display:flex;justify-content:space-between;color:gold;font-weight:900;border-bottom:2px solid gold"><span id="privateTitle">Inbox</span><div><span onclick="backToInbox()" style="cursor:pointer;margin-right:8px;font-size:11px;background:#222;padding:4px 8px;border-radius:10px">Inbox</span><span onclick="toggleInbox()" style="cursor:pointer">X</span></div></div><div id="inboxList" style="max-height:100px;overflow-y:auto;background:#0a0a0a;padding:6px"></div><div id="privateMessages" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:#000"></div><div style="display:flex;gap:6px;padding:10px;background:#151515"><input id="privateText" placeholder="Message..." style="flex:1;padding:10px;border-radius:20px;border:2px solid gold"><button onclick="sendPrivate()" style="width:42px;height:42px;border-radius:50%;background:gold;border:0">></button></div></div>
 <input type="file" id="profileFile" accept="image/*" style="display:none"><input type="file" id="postImageFile" accept="image/*" style="display:none"><input type="file" id="postAudioFile" accept="audio/*" style="display:none">
@@ -194,14 +195,15 @@ function selectAnySong(val){
   let pv=document.getElementById('postAudioPreview');
   if(pv) pv.innerHTML=`<div style="background:#1a1a1a;padding:8px 12px;border-radius:12px;border:1px solid #ff69b4;"><div style="color:#ff69b4;font-size:12px">🎵 ${parts[1]}</div><audio controls autoplay style="width:100%;margin-top:6px"><source src="${parts[0]}"></audio><button onclick="clearPostAudio()" style="margin-top:6px;background:#ff2222;color:#fff;border:0;border-radius:8px;padding:4px 10px">Remove</button></div>`;
 }
-function filterByDistrict(n,b){selectedDistrict=n;document.querySelectorAll('.districts button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderFeed();renderReels();}
+function filterByDistrict(n,b){selectedDistrict=n;document.querySelectorAll('.districts button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderFeed();renderReels();renderBazar();}
 function switchTab(t,e){
   currentTab=t;
   document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active'));
   if(e) e.classList.add('active');
-  let homeFeed=document.getElementById('feed'); let reelsFeed=document.getElementById('reelsFeed');
-  if(t==='home'){ homeFeed.style.display='block'; reelsFeed.style.display='none'; window.scrollTo(0,0); renderFeed(); }
-  else { homeFeed.style.display='none'; reelsFeed.style.display='block'; window.scrollTo(0,0); renderReels(); }
+  let homeFeed=document.getElementById('feed'); let reelsFeed=document.getElementById('reelsFeed'); let bazarFeed=document.getElementById('bazarFeed');
+  if(t==='home'){ homeFeed.style.display='block'; reelsFeed.style.display='none'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderFeed(); }
+  else if(t==='bazar'){ homeFeed.style.display='none'; reelsFeed.style.display='none'; bazarFeed.style.display='block'; window.scrollTo(0,0); renderBazar(); }
+  else { homeFeed.style.display='none'; reelsFeed.style.display='block'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderReels(); }
 }
 function goHome(){switchTab('home', document.querySelectorAll('.bottom-nav button')[0]);}
 function openReelsUpload(){if(!currentUser){openAuth();return;}document.getElementById('reelsModal').style.display='flex';}
@@ -395,5 +397,57 @@ async function createPostReal(){
     if(txtEl){txtEl.value="";txtEl.placeholder="কি ভাবিছা?";} clearPostImage();clearPostAudio();
   }catch(err){alert('Error: '+err.message); if(txtEl) txtEl.placeholder="কি ভাবিছা?";}
 }
+
+// ===== গাঁৱৰ বজাৰ - FULL =====
+let bazarItems=[]; let bazarCat='All';
+let bazarCats=['All','গৰু / ছাগলী','গামোচা / কাপোৰ','শাক-পাচলি','Secondhand'];
+db.collection("bazar").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{ bazarItems=[]; s.forEach(d=>bazarItems.push({id:d.id,...d.data()})); if(currentTab==='bazar') renderBazar(); });
+function renderBazar(){
+  const feed=document.getElementById('bazarFeed'); if(!feed) return;
+  let filtered = bazarCat==='All' ? bazarItems : bazarItems.filter(p=>p.cat===bazarCat);
+  let filteredDistrict = selectedDistrict==="All" ? filtered : filtered.filter(p=>!p.district || p.district===selectedDistrict || p.district==="All");
+  let catBtns = bazarCats.map(c=>`<button onclick="filterBazar('${c}')" style="white-space:nowrap;padding:7px 14px;border-radius:20px;border:1px solid ${bazarCat===c?'gold':'#333'};background:${bazarCat===c?'gold':'#151515'};color:${bazarCat===c?'#000':'#fff'};font-weight:700;font-size:12px">${c==='All'?'সকলো':c}</button>`).join('');
+  feed.innerHTML = `
+  <div class="card" style="border:2px solid gold">
+    <h3 style="color:gold;margin:0">🛒 গাঁৱৰ বজাৰ - FREE (১ মাহ)</h3>
+    <p style="color:#aaa;font-size:12px;margin:6px 0">ফটো দিয়া + তলত দাম লিখা - গাঁৱৰ মানুহে Call কৰিব</p>
+    <input id="bazarTitle" placeholder="কি বস্তু? যেনে: ছাগলী, পুৰণা চাইকেল" class="bazar-input">
+    <input id="bazarPrice" type="number" placeholder="দাম ₹ - যেনে: 8500" class="bazar-input">
+    <select id="bazarCatSel" class="bazar-input"><option>গৰু / ছাগলী</option><option>গামোচা / কাপোৰ</option><option>শাক-পাচলি</option><option>Secondhand</option></select>
+    <input type="file" id="bazarFile" accept="image/*" class="bazar-input">
+    <button onclick="postBazar()" style="width:100%;padding:12px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">🛒 বজাৰত দিয়া - FREE</button>
+  </div>
+  <div style="display:flex;gap:8px;overflow-x:auto;padding:10px">${catBtns}</div>
+  ` + (filteredDistrict.length ? filteredDistrict.map(d=>`
+    <div class="card">
+      ${d.image ? `<img src="${d.image}" style="width:100%;border-radius:12px;max-height:400px;object-fit:cover">` : ''}
+      <h3 style="margin:10px 0 4px 0">${d.title}</h3>
+      <p style="color:#aaa;font-size:12px;margin:0">${d.cat} • ${d.userName} • ${d.district||''}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <b style="color:gold;font-size:22px">দাম: ₹${d.price}</b>
+        <a href="tel:${d.phone}" style="padding:10px 18px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;text-decoration:none">📞 Call কৰক</a>
+      </div>
+      ${currentUser && d.userName===currentUser.name ? `<button onclick="deleteBazar('${d.id}')" style="margin-top:10px;background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete / Sold</button>` : ''}
+    </div>`).join('') : '<div class="card" style="text-align:center;color:#888">এতিয়াও বস্তু নাই - তুমিয়েই প্ৰথম দিয়া!</div>');
+}
+function filterBazar(c){ bazarCat=c; renderBazar(); }
+async function postBazar(){
+  if(!currentUser){ openAuth(); return; }
+  let title=document.getElementById('bazarTitle').value.trim();
+  let price=document.getElementById('bazarPrice').value.trim();
+  let cat=document.getElementById('bazarCatSel').value;
+  let file=document.getElementById('bazarFile').files[0];
+  if(!title || !price){ alert('নাম + দাম লিখা!'); return; }
+  if(!file){ alert('ফটো দিয়া!'); return; }
+  try{
+    let img = await compressImage(file, 1200, 0.8);
+    await db.collection("bazar").add({ title:title, price:price, cat:cat, image:img, userName:currentUser.name, phone:currentUser.phone, district:selectedDistrict, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    alert('✅ বজাৰত উঠিল! FREE');
+    document.getElementById('bazarTitle').value=''; document.getElementById('bazarPrice').value=''; document.getElementById('bazarFile').value='';
+    renderBazar();
+  }catch(e){ alert('Error: '+e.message); }
+}
+function deleteBazar(id){ if(confirm('Sold / Delete?')) db.collection("bazar").doc(id).delete(); }
+
 renderAuth();
 </script></body></html>
