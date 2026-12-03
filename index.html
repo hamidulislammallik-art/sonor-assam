@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="as"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সোণৰ অসম - 108 Songs FINAL + গাঁৱৰ বজাৰ</title>
+<title>সোণৰ অসম - 108 Songs + গাঁৱৰ বজাৰ + Admin</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <style>
@@ -32,12 +32,14 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 #privateBox{position:fixed;bottom:80px;left:12px;width:92%;max-width:380px;height:460px;background:#111;border:2px solid gold;border-radius:18px;z-index:99998;display:none;flex-direction:column;overflow:hidden}
 .membership-real{position:relative;width:100%;max-width:520px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 0 25px rgba(212,175,55,0.5);border:2px solid #d4af37;aspect-ratio:16/10;background:#000}
 .bazar-input{width:100%;padding:11px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:8px;box-sizing:border-box}
+.admin-badge{background:#ff2222;color:#fff;padding:3px 8px;border-radius:10px;font-size:10px;font-weight:900}
+.pending-badge{background:#ff8c00;color:#000;padding:3px 8px;border-radius:10px;font-size:10px;font-weight:900}
 </style></head><body>
 <div class="header" onclick="goHome()"><div style="display:flex;align-items:center;gap:10px"><img src="logo.jpg" class="logo-box" onerror="this.style.display='none'"><div><h2 style="margin:0;color:gold;font-size:18px">সোণৰ অসম</h2><p style="margin:0;color:#aaa;font-size:10px">108 Songs + গাঁৱৰ বজাৰ</p></div></div><div id="authArea"></div></div>
 <div class="districts" id="districtList"></div><div id="feed"></div><div id="reelsFeed" style="display:none"></div><div id="bazarFeed" style="display:none"></div>
 <div id="profilePage"><div class="profileHeader">
 <div style="display:flex;justify-content:space-between;margin-bottom:15px"><button onclick="closeProfile()" style="padding:7px 14px;border-radius:20px;background:#1a1a1a;color:#fff;border:1px solid #444">Back</button><button onclick="logout()" style="padding:7px 14px;border-radius:20px;background:#ff2222;color:#fff;border:0">Logout</button></div>
-<div id="bigPicArea"></div><h2 id="profName" style="color:gold;margin:10px 0"></h2>
+<div id="bigPicArea"></div><h2 id="profName" style="color:gold;margin:10px 0"></h2><div id="adminLabel"></div>
 <button onclick="uploadProfile()" style="margin-top:6px;padding:8px 16px;border-radius:20px;background:gold;color:#000;font-weight:800;border:0">📷 Profile Photo</button>
 <div style="padding:10px"><div class="membership-real" id="membershipCard"><img src="card-bg.jpg" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.src='card-bg.png'"><div style="position:absolute;top:0;left:0;width:100%;height:100%;"><div style="position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);width:16.5%;aspect-ratio:1/1;border-radius:50%;border:2.5px solid #d4af37;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px gold"><img id="cardProfileImg" src="" style="width:100%;height:100%;object-fit:cover;display:none"><span id="cardProfileLetter" style="font-size:20px;font-weight:900;color:gold">H</span></div><div id="cardName" style="position:absolute;top:73%;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;font-weight:800;text-align:center;text-shadow:0 1px 3px #000,0 0 6px gold;white-space:nowrap;background:rgba(0,0,0,0.72);padding:3px 14px;border-radius:10px;border:1px solid rgba(212,175,55,0.6)">Hamidul Islam</div></div></div><div style="text-align:center;margin-top:12px"><button onclick="downloadCard()" style="padding:11px 24px;border-radius:25px;background:linear-gradient(135deg,gold,#ff8c00);color:#000;font-weight:900;border:0">⬇️ Download HD Card</button><p style="color:#666;font-size:10px;margin-top:8px">ID: <span id="cardIdShow">SA-0000</span> • <span id="cardDistrictShow">All Assam</span></p></div></div>
 <div class="statBox">
@@ -53,6 +55,9 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 <script>
 const firebaseConfig={apiKey:"AIzaSyDuJdr6IRg6U7FgQDIcZEG7IOMkinGxitI",authDomain:"sonor-assam.firebaseapp.com",projectId:"sonor-assam",storageBucket:"sonor-assam.appspot.com",messagingSenderId:"353015301976",appId:"1:353015301976:web:b7cc25039edb136a8c872d"};
 if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+// ===== ADMIN SETTING - তোমাৰ নাম ইয়াত =====
+const ADMIN_NAMES=["hamidul islam","hamidul islam mallik","hamidul"];
+function isAdmin(){ if(!currentUser) return false; return ADMIN_NAMES.includes(currentUser.name.trim().toLowerCase()); }
 let currentUser=JSON.parse(localStorage.getItem('sonor_user')||'null');
 function getProfileKey(){if(!currentUser)return 'sonor_profile_pic_guest';return 'sonor_profile_pic_'+(currentUser.phone||'');}
 let profilePic="";function loadProfilePic(){profilePic=localStorage.getItem(getProfileKey())||"";}loadProfilePic();
@@ -229,10 +234,13 @@ function renderReels(){
   if(!filtered.length){feed.innerHTML='<div class="card" style="text-align:center;color:#888;padding:30px">Reels নাই</div>';return;}
   feed.innerHTML=filtered.map(d=>{
     let isFollowing = followingSet.has((d.userName||'').toLowerCase());
-    return `<div class="reel-card"><video src="${d.url}" controls playsinline preload="metadata" style="width:100%;max-height:600px;background:#000"></video><div style="padding:10px;display:flex;justify-content:space-between;align-items:center"><div><b style="color:gold">${d.title}</b><br><span style="font-size:11px;color:#888">${d.userName} • ${d.district||''}</span></div><div style="display:flex;gap:6px"><button onclick="followUser('${d.userName}')" style="padding:6px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button><button onclick="likeReel('${d.id}',${d.likes||0})" style="background:#1a1a1a;border:1px solid gold;border-radius:20px;padding:6px 12px;color:gold">❤️ ${d.likes||0}</button></div></div></div>`;
+    let adminDel = isAdmin() ? `<button onclick="adminDeleteReel('${d.id}')" style="background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 10px;font-size:11px">Admin Delete</button>` : '';
+    return `<div class="reel-card"><video src="${d.url}" controls playsinline preload="metadata" style="width:100%;max-height:600px;background:#000"></video><div style="padding:10px;display:flex;justify-content:space-between;align-items:center"><div><b style="color:gold">${d.title}</b><br><span style="font-size:11px;color:#888">${d.userName} • ${d.district||''}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="followUser('${d.userName}')" style="padding:6px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button><button onclick="likeReel('${d.id}',${d.likes||0})" style="background:#1a1a1a;border:1px solid gold;border-radius:20px;padding:6px 12px;color:gold">❤️ ${d.likes||0}</button>${adminDel}</div></div></div>`;
   }).join('');
 }
 function likeReel(id,l){if(!currentUser){openAuth();return;}if(localStorage.getItem('liked_reel_'+id))return;db.collection("reels").doc(id).update({likes:(l||0)+1});localStorage.setItem('liked_reel_'+id,'1');}
+function adminDeleteReel(id){ if(!isAdmin()) return; if(confirm('Admin: Reel Delete?')) db.collection("reels").doc(id).delete(); }
+function adminDeletePost(id){ if(!isAdmin()) return; if(confirm('Admin: Post Delete?')) db.collection("posts").doc(id).delete(); }
 function renderAuth(){loadProfilePic();const a=document.getElementById('authArea');if(currentUser){a.innerHTML=profilePic?`<img src="${profilePic}" class="profile-pic" onclick="openProfilePage()">`:`<div class="profile-pic" onclick="openProfilePage()">${currentUser.name[0]}</div>`;}else{a.innerHTML=`<button onclick="openAuth()" style="padding:8px 16px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">Login</button>`;}}
 function openAuth(){let n=prompt("নাম?");if(!n)return;let p=prompt("মোবাইল?");if(!p)return;currentUser={name:n.trim(),phone:p.trim()};localStorage.setItem('sonor_user',JSON.stringify(currentUser));loadProfilePic();renderAuth();renderFeed();loadFollows();}
 function logout(){if(!confirm("Logout?"))return;localStorage.removeItem('sonor_user');currentUser=null;profilePic="";followingSet.clear();closeProfile();renderAuth();renderFeed();}
@@ -241,6 +249,7 @@ document.getElementById('profileFile').addEventListener('change',async e=>{let f
 function getStableMemberId(){if(!currentUser)return "SA-0000";let s=localStorage.getItem('sonor_member_id_'+currentUser.phone);if(s)return s;let nid=`SA-${(currentUser.phone||'0000').slice(-4)}-${(currentUser.name||'AX').substring(0,2).toUpperCase()}${Math.floor(100+Math.random()*900)}`;localStorage.setItem('sonor_member_id_'+currentUser.phone,nid);return nid;}
 function openProfilePage(){
   if(!currentUser){openAuth();return;} loadProfilePic(); document.getElementById('profilePage').style.display='block';
+  document.getElementById('adminLabel').innerHTML = isAdmin() ? '<span class="admin-badge">👑 ADMIN - তুমি মালিক</span>' : '';
   document.getElementById('bigPicArea').innerHTML=profilePic?`<img src="${profilePic}" class="bigPic">`:`<div class="bigPic" style="display:flex;align-items:center;justify-content:center;font-size:50px;background:gold;color:#000;font-weight:900">${currentUser.name[0]}</div>`;
   document.getElementById('profName').innerText=currentUser.name;
   let myPosts=allPosts.filter(p=>p.userName===currentUser.name); let myReels=allReels.filter(p=>p.userName===currentUser.name);
@@ -276,7 +285,7 @@ function openProfilePage(){
   if(profilePic && cpImg){ cpImg.src=profilePic; cpImg.style.display='block'; if(cpLet) cpLet.style.display='none'; }else{ if(cpLet){cpLet.innerText=currentUser.name[0].toUpperCase();cpLet.style.display='block';} if(cpImg) cpImg.style.display='none'; }
 }
 function closeProfile(){document.getElementById('profilePage').style.display='none';}
-function deleteReel(id,o){if(o!==currentUser.name){alert("আনৰ Reels নোৱাৰি!");return;}if(confirm("Reel Delete?"))db.collection("reels").doc(id).delete();}
+function deleteReel(id,o){if(o!==currentUser.name && !isAdmin()){alert("আনৰ Reels নোৱাৰি!");return;}if(confirm("Reel Delete?"))db.collection("reels").doc(id).delete();}
 async function downloadCard(){
   const cardBg = document.querySelector('#membershipCard img'); const btn = document.querySelector('button[onclick="downloadCard()"]');
   if(!cardBg){ alert('card-bg.jpg নাই!'); return; } if(!currentUser){ alert('Login কৰা!'); return; } btn.innerText='⏳ Creating HD...';
@@ -294,7 +303,7 @@ async function downloadCard(){
     if(profilePic){ const pImg=new Image(); pImg.onload=()=>{ drawCover(pImg,photoX,photoY,photoR); drawName(); }; pImg.onerror=drawName; pImg.src=profilePic; }else{ ctx.beginPath(); ctx.arc(photoX,photoY,photoR,0,Math.PI*2); ctx.fillStyle='#000'; ctx.fill(); ctx.strokeStyle='#d4af37'; ctx.lineWidth=6; ctx.stroke(); ctx.fillStyle='gold'; ctx.font='bold 80px Arial'; ctx.textAlign='center'; ctx.fillText(name[0].toUpperCase(),photoX,photoY+24); drawName(); }
   }; bgImg.onerror=()=>{alert('card-bg.jpg load fail'); btn.innerText='⬇️ Download HD Card';}; bgImg.src=bgSrc;
 }
-function deletePost(id,o){if(o!==currentUser.name){alert("আনৰ Post নোৱাৰি!");return;}if(confirm("Delete?"))db.collection("posts").doc(id).delete();}
+function deletePost(id,o){if(o!==currentUser.name && !isAdmin()){alert("আনৰ Post নোৱাৰি!");return;}if(confirm("Delete?"))db.collection("posts").doc(id).delete();}
 function likePost(id,l){if(!currentUser){openAuth();return;}if(localStorage.getItem('liked_'+id))return;db.collection("posts").doc(id).update({likes:(l||0)+1});localStorage.setItem('liked_'+id,'1');}
 async function commentPost(id){if(!currentUser){openAuth();return;}let t=prompt("Comment:");if(!t)return;let s=await db.collection("posts").doc(id).get();let c=s.data().comments||[];c.push({text:t,user:currentUser.name});await db.collection("posts").doc(id).update({comments:c});}
 function toggleInbox(){ inboxOpen=!inboxOpen; document.getElementById('privateBox').style.display=inboxOpen?'flex':'none'; if(inboxOpen) loadInbox(); }
@@ -375,10 +384,11 @@ function renderFeed(){
     if(currentUser&&d.userName===currentUser.name&&profilePic) avatar=`<img src="${profilePic}" style="width:30px;height:30px;border-radius:50%;border:1px solid gold">`;
     let commentsHtml=(d.comments||[]).map(c=>`<div style="margin-top:6px;padding:6px 10px;background:#1a1a1a;border-radius:10px;font-size:13px"><b>${c.user}:</b> ${c.text}</div>`).join('');
     let delBtn=(currentUser&&d.userName===currentUser.name)?`<button onclick="deletePost('${d.id}','${d.userName}')" class="btn-action" style="background:#ff2222">Delete</button>`:'';
+    let adminBtn = isAdmin() ? `<button onclick="adminDeletePost('${d.id}')" class="btn-action" style="background:#ff2222">Admin Delete</button>` : '';
     let mediaHtml=''; if(d.image){ if(isVideoUrl(d.image)) mediaHtml+=`<video src="${d.image}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;max-height:600px;background:#000;margin-top:8px"></video>`; else mediaHtml+=`<img src="${d.image}" style="width:100%;border-radius:12px;max-height:600px;object-fit:contain;background:#000;margin-top:8px">`; }
     if(d.audio){ mediaHtml+=`<div style="margin-top:8px;background:#1a1a1a;border:1px solid #ff69b4;border-radius:12px;padding:8px"><p style="margin:0 0 6px 0;color:#ff69b4;font-size:11px">🎵 Real Song</p><audio controls style="width:100%"><source src="${d.audio}"></audio></div>`; }
     let followBtn = ''; if(!currentUser || d.userName!==currentUser.name){ followBtn = `<button onclick="followUser('${d.userName}')" style="padding:5px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button>`; } else { followBtn = `<span style="padding:5px 10px;border-radius:20px;background:#222;color:#888;font-size:10px">You</span>`; }
-    return `<div class="card"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${avatar}<div><b>${d.userName}</b><br><span style="color:#888;font-size:10px">${d.district||''}</span></div></div>${followBtn}</div><p style="margin:10px 0">${d.text||''}</p>${mediaHtml}<div style="display:flex;gap:5px;margin-top:10px;flex-wrap:wrap"><button onclick="likePost('${d.id}',${d.likes||0})" class="btn-action" style="background:${liked?'gold':'#1a1a1a'};color:${liked?'#000':'#fff'}">❤️ ${d.likes||0}</button><button onclick="commentPost('${d.id}')" class="btn-action">💬 ${(d.comments||[]).length}</button><button onclick="openPrivateChat('${d.userName}')" class="btn-action" style="border-color:gold;color:gold">💬 Inbox</button>${delBtn}</div>${commentsHtml}</div>`;
+    return `<div class="card"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${avatar}<div><b>${d.userName}</b><br><span style="color:#888;font-size:10px">${d.district||''}</span></div></div>${followBtn}</div><p style="margin:10px 0">${d.text||''}</p>${mediaHtml}<div style="display:flex;gap:5px;margin-top:10px;flex-wrap:wrap"><button onclick="likePost('${d.id}',${d.likes||0})" class="btn-action" style="background:${liked?'gold':'#1a1a1a'};color:${liked?'#000':'#fff'}">❤️ ${d.likes||0}</button><button onclick="commentPost('${d.id}')" class="btn-action">💬 ${(d.comments||[]).length}</button><button onclick="openPrivateChat('${d.userName}')" class="btn-action" style="border-color:gold;color:gold">💬 Inbox</button>${delBtn}${adminBtn}</div>${commentsHtml}</div>`;
   }).join('');
   let imgInp=document.getElementById('postImageFile'); if(imgInp && !imgInp._bound){imgInp._bound=true;imgInp.addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let compressed=await compressImage(file,1920,0.85);selectedPostImage=compressed;let pv=document.getElementById('postImgPreview');if(pv) pv.innerHTML=`<div style="position:relative"><img src="${compressed}" style="width:100%;max-height:400px;border-radius:12px"><button onclick="clearPostImage()" style="position:absolute;top:8px;right:8px;padding:6px 12px;border-radius:20px;background:#ff2222;color:#fff;border:0">X</button></div>`;});}
   let audInp=document.getElementById('postAudioFile'); if(audInp && !audInp._bound2){audInp._bound2=true;audInp.addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;if(file.size>25*1024*1024){alert('25MB!');return;}selectedPostAudio=file;selectedPostAudioUrl="";let pv=document.getElementById('postAudioPreview');if(pv) pv.innerHTML=`<div style="background:#1a1a1a;padding:8px 12px;border-radius:12px;border:1px solid #ff69b4;display:flex;justify-content:space-between;align-items:center"><span style="color:#ff69b4;font-size:12px">🎵 ${file.name} (${(file.size/1024/1024).toFixed(1)}MB)</span><button onclick="clearPostAudio()" style="background:#ff2222;color:#fff;border:0;border-radius:10px;padding:4px 8px">X</button></div>`;});}
@@ -398,36 +408,50 @@ async function createPostReal(){
   }catch(err){alert('Error: '+err.message); if(txtEl) txtEl.placeholder="কি ভাবিছা?";}
 }
 
-// ===== গাঁৱৰ বজাৰ - FULL =====
+// ===== গাঁৱৰ বজাৰ + ADMIN =====
 let bazarItems=[]; let bazarCat='All';
 let bazarCats=['All','গৰু / ছাগলী','গামোচা / কাপোৰ','শাক-পাচলি','Secondhand'];
 db.collection("bazar").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{ bazarItems=[]; s.forEach(d=>bazarItems.push({id:d.id,...d.data()})); if(currentTab==='bazar') renderBazar(); });
 function renderBazar(){
   const feed=document.getElementById('bazarFeed'); if(!feed) return;
+  let pendingCount = bazarItems.filter(p=>p.status==='pending').length;
+  let adminTop = '';
+  if(isAdmin()){
+    adminTop = `<div class="card" style="border:2px solid #ff2222;background:#1a0000"><b style="color:#ff2222">👑 ADMIN PANEL</b><p style="margin:6px 0;font-size:13px">Pending Approve কৰিবলৈ আছে: <b style="color:gold;font-size:18px">${pendingCount}</b> টা</p><p style="font-size:11px;color:#aaa">তুমি Approve নকৰালৈকে মানুহে নেদেখে</p></div>`;
+  }
   let filtered = bazarCat==='All' ? bazarItems : bazarItems.filter(p=>p.cat===bazarCat);
-  let filteredDistrict = selectedDistrict==="All" ? filtered : filtered.filter(p=>!p.district || p.district===selectedDistrict || p.district==="All");
+  // Normal user কেৱল approved দেখিব, Admin সকলো দেখিব
+  let visible = isAdmin() ? filtered : filtered.filter(p=>p.status==='approved' || !p.status);
+  let filteredDistrict = selectedDistrict==="All" ? visible : visible.filter(p=>!p.district || p.district===selectedDistrict || p.district==="All");
   let catBtns = bazarCats.map(c=>`<button onclick="filterBazar('${c}')" style="white-space:nowrap;padding:7px 14px;border-radius:20px;border:1px solid ${bazarCat===c?'gold':'#333'};background:${bazarCat===c?'gold':'#151515'};color:${bazarCat===c?'#000':'#fff'};font-weight:700;font-size:12px">${c==='All'?'সকলো':c}</button>`).join('');
-  feed.innerHTML = `
+  feed.innerHTML = adminTop + `
   <div class="card" style="border:2px solid gold">
     <h3 style="color:gold;margin:0">🛒 গাঁৱৰ বজাৰ - FREE (১ মাহ)</h3>
-    <p style="color:#aaa;font-size:12px;margin:6px 0">ফটো দিয়া + তলত দাম লিখা - গাঁৱৰ মানুহে Call কৰিব</p>
+    <p style="color:#aaa;font-size:12px;margin:6px 0">ফটো দিয়া + তলত দাম + নম্বৰ লিখা - Admin Approve কৰিলে উঠিব</p>
     <input id="bazarTitle" placeholder="কি বস্তু? যেনে: ছাগলী, পুৰণা চাইকেল" class="bazar-input">
     <input id="bazarPrice" type="number" placeholder="দাম ₹ - যেনে: 8500" class="bazar-input">
+    <input id="bazarPhone" type="tel" placeholder="তোমাৰ নম্বৰ লিখা - যেনে: 98640 12345" class="bazar-input">
     <select id="bazarCatSel" class="bazar-input"><option>গৰু / ছাগলী</option><option>গামোচা / কাপোৰ</option><option>শাক-পাচলি</option><option>Secondhand</option></select>
     <input type="file" id="bazarFile" accept="image/*" class="bazar-input">
     <button onclick="postBazar()" style="width:100%;padding:12px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">🛒 বজাৰত দিয়া - FREE</button>
   </div>
   <div style="display:flex;gap:8px;overflow-x:auto;padding:10px">${catBtns}</div>
   ` + (filteredDistrict.length ? filteredDistrict.map(d=>`
-    <div class="card">
-      ${d.image ? `<img src="${d.image}" style="width:100%;border-radius:12px;max-height:400px;object-fit:cover">` : ''}
+    <div class="card" style="${d.status==='pending'?'border:2px solid #ff8c00':''}">
+      ${d.status==='pending' ? '<span class="pending-badge">⏳ PENDING - Admin Approve লাগে</span>' : ''}
+      ${d.image ? `<img src="${d.image}" style="width:100%;border-radius:12px;max-height:400px;object-fit:cover;margin-top:8px">` : ''}
       <h3 style="margin:10px 0 4px 0">${d.title}</h3>
       <p style="color:#aaa;font-size:12px;margin:0">${d.cat} • ${d.userName} • ${d.district||''}</p>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
         <b style="color:gold;font-size:22px">দাম: ₹${d.price}</b>
         <a href="tel:${d.phone}" style="padding:10px 18px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;text-decoration:none">📞 Call কৰক</a>
       </div>
-      ${currentUser && d.userName===currentUser.name ? `<button onclick="deleteBazar('${d.id}')" style="margin-top:10px;background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete / Sold</button>` : ''}
+      <p style="font-size:11px;color:#888;margin:6px 0 0 0">📞 ${d.phone}</p>
+      ${isAdmin() ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        ${d.status==='pending' ? `<button onclick="approveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;border:0">✅ Approve</button>` : `<button onclick="unapproveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff8c00;color:#000;font-weight:900;border:0">⏸️ Hide কৰা</button>`}
+        <button onclick="deleteBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff2222;color:#fff;font-weight:900;border:0">🗑️ Delete</button>
+      </div>` : ''}
+      ${!isAdmin() && currentUser && d.userName===currentUser.name ? `<button onclick="deleteBazar('${d.id}')" style="margin-top:10px;background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete / Sold</button>` : ''}
     </div>`).join('') : '<div class="card" style="text-align:center;color:#888">এতিয়াও বস্তু নাই - তুমিয়েই প্ৰথম দিয়া!</div>');
 }
 function filterBazar(c){ bazarCat=c; renderBazar(); }
@@ -435,19 +459,26 @@ async function postBazar(){
   if(!currentUser){ openAuth(); return; }
   let title=document.getElementById('bazarTitle').value.trim();
   let price=document.getElementById('bazarPrice').value.trim();
+  let phone=document.getElementById('bazarPhone').value.trim();
   let cat=document.getElementById('bazarCatSel').value;
   let file=document.getElementById('bazarFile').files[0];
   if(!title || !price){ alert('নাম + দাম লিখা!'); return; }
+  if(!phone || phone.length < 10){ alert('নম্বৰ লিখা! 10 টা সংখ্যা লাগিব'); return; }
   if(!file){ alert('ফটো দিয়া!'); return; }
   try{
     let img = await compressImage(file, 1200, 0.8);
-    await db.collection("bazar").add({ title:title, price:price, cat:cat, image:img, userName:currentUser.name, phone:currentUser.phone, district:selectedDistrict, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-    alert('✅ বজাৰত উঠিল! FREE');
-    document.getElementById('bazarTitle').value=''; document.getElementById('bazarPrice').value=''; document.getElementById('bazarFile').value='';
+    // Admin ৰ বস্তু Direct Approve, আনৰ Pending
+    let status = isAdmin() ? 'approved' : 'pending';
+    await db.collection("bazar").add({ title:title, price:price, cat:cat, image:img, userName:currentUser.name, phone:phone, status:status, district:selectedDistrict, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    if(status==='pending') alert('✅ পঠাই দিলা! Admin Approve কৰিলে বজাৰত উঠিব');
+    else alert('✅ বজাৰত উঠিল! (Admin)');
+    document.getElementById('bazarTitle').value=''; document.getElementById('bazarPrice').value=''; document.getElementById('bazarPhone').value=''; document.getElementById('bazarFile').value='';
     renderBazar();
   }catch(e){ alert('Error: '+e.message); }
 }
-function deleteBazar(id){ if(confirm('Sold / Delete?')) db.collection("bazar").doc(id).delete(); }
+function approveBazar(id){ if(!isAdmin()) return; db.collection("bazar").doc(id).update({status:'approved'}); }
+function unapproveBazar(id){ if(!isAdmin()) return; db.collection("bazar").doc(id).update({status:'pending'}); }
+function deleteBazar(id){ if(!isAdmin() && !currentUser) return; if(confirm('Delete / Sold?')) db.collection("bazar").doc(id).delete(); }
 
 renderAuth();
 </script></body></html>
