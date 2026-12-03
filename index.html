@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="as"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সোণৰ অসম - 108 Songs + গাঁৱৰ বজাৰ + Admin</title>
+<title>সোণৰ অসম - FINAL FIX</title>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
 <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.0/dist/ffmpeg.min.js"></script>
@@ -48,7 +48,7 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 <div id="statFollowersBox" style="cursor:pointer;border:2px solid gold;background:#1a1a1a"><b id="myFollowerCount">0</b><span style="font-size:11px;color:gold">Followers ▼</span><div id="followersListDiv" style="display:none;margin-top:8px;max-height:250px;overflow-y:auto;text-align:left;background:#000;border-radius:10px;padding:4px"></div></div>
 <div id="statFollowingBox" style="cursor:pointer;border:2px solid gold;background:#1a1a1a"><b id="myFollowingCount">0</b><span style="font-size:11px;color:gold">Following ▼</span><div id="followingListDiv" style="display:none;margin-top:8px;max-height:250px;overflow-y:auto;text-align:left;background:#000;border-radius:10px;padding:4px"></div></div>
 </div>
-</div><div style="padding:10px"><h3 style="color:gold;padding:0 10px">মোৰ Posts + Reels</h3><div id="myPosts"></div></div></div>
+</div><div style="padding:10px"><div id="adminPanelArea"></div><h3 style="color:gold;padding:0 10px">মোৰ Posts + Reels - কেৱল মোৰটো</h3><div id="myPosts"></div></div></div>
 <div class="bottom-nav"><button class="active" onclick="switchTab('home',this)"><span class="icon">🏠</span>Home</button><button onclick="switchTab('reels',this)"><span class="icon">🎵</span>Reels</button><div class="upload-center" onclick="openReelsUpload()">+</div><button onclick="switchTab('bazar',this)"><span class="icon">🛒</span>বজাৰ</button><button onclick="openProfilePage()"><span class="icon">👤</span>Profile</button></div>
 <div id="reelsModal"><div class="reelsBox"><h3 style="color:gold;text-align:center;margin:0 0 12px 0">HD Reels Upload - Auto Compress</h3><input type="file" id="reelFile" accept="video/*" style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"><input type="text" id="reelTitle" placeholder="গানৰ নাম লিখা..." style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"><select id="reelDist" style="width:100%;padding:10px;border-radius:10px;background:#1a1a1a;color:#fff;border:1px solid #333;margin-bottom:10px"></select><div class="progressBar" id="progBar"><div class="progressFill" id="progFill"></div></div><p id="uploadStatus" style="font-size:12px;color:#aaa;text-align:center;margin:8px 0"></p><div style="display:flex;gap:8px"><button onclick="closeReelsUpload()" style="flex:1;padding:10px;border-radius:20px;background:#222;color:#fff;border:1px solid #444">Cancel</button><button onclick="uploadReelNow()" style="flex:1;padding:10px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">Upload</button></div></div></div>
 <div id="privateBox"><div style="background:#000;padding:10px;display:flex;justify-content:space-between;color:gold;font-weight:900;border-bottom:2px solid gold"><span id="privateTitle">Inbox</span><div><span onclick="backToInbox()" style="cursor:pointer;margin-right:8px;font-size:11px;background:#222;padding:4px 8px;border-radius:10px">Inbox</span><span onclick="toggleInbox()" style="cursor:pointer">X</span></div></div><div id="inboxList" style="max-height:100px;overflow-y:auto;background:#0a0a0a;padding:6px"></div><div id="privateMessages" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;background:#000"></div><div style="display:flex;gap:6px;padding:10px;background:#151515"><input id="privateText" placeholder="Message..." style="flex:1;padding:10px;border-radius:20px;border:2px solid gold"><button onclick="sendPrivate()" style="width:42px;height:42px;border-radius:50%;background:gold;border:0">></button></div></div>
@@ -56,29 +56,16 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui;padding-bottom:16
 <script>
 const firebaseConfig={apiKey:"AIzaSyDuJdr6IRg6U7FgQDIcZEG7IOMkinGxitI",authDomain:"sonor-assam.firebaseapp.com",projectId:"sonor-assam",storageBucket:"sonor-assam.appspot.com",messagingSenderId:"353015301976",appId:"1:353015301976:web:b7cc25039edb136a8c872d"};
 if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
-// ===== SECURE ADMIN - PIN = নম্বৰ, পিছত সলাব পাৰিবা =====
-const ADMIN_PHONE = "9854401319"; // <-- ইয়াত তোমাৰ আচল নম্বৰ লিখা
+const ADMIN_PHONE = "9854401319";
 let adminUnlocked = localStorage.getItem('admin_unlocked')==='yes';
 function getAdminPin(){ return localStorage.getItem('admin_pin_custom') || ADMIN_PHONE; }
 function isAdmin(){ if(!currentUser) return false; if(currentUser.phone !== ADMIN_PHONE) return false; return adminUnlocked; }
-function tryAdminUnlock(){
-  if(!currentUser || currentUser.phone !== ADMIN_PHONE) return;
-  let pin = prompt("👑 Admin PIN দিয়া:\n(প্রথমবাৰ তোমাৰ নম্বৰটোৱেই PIN)");
-  if(pin === getAdminPin()){ adminUnlocked = true; localStorage.setItem('admin_unlocked','yes'); alert("✅ Admin Unlock হ'ল Boss!"); renderBazar(); renderFeed(); openProfilePage(); }
-  else { alert("❌ ভুল PIN!"); }
-}
-function changeAdminPin(){
-  if(!isAdmin()){ alert("Admin হে সলাব পাৰিব!"); return; }
-  let oldPin = prompt("পুৰণা PIN দিয়া:");
-  if(oldPin !== getAdminPin()){ alert("❌ পুৰণা PIN ভুল!"); return; }
-  let newPin = prompt("নতুন PIN লিখা (যি মন যায়, যেনে 7788):");
-  if(!newPin || newPin.length < 4){ alert("4 টাতকৈ বেছি লিখা!"); return; }
-  let confirmPin = prompt("নতুন PIN টো আকৌ লিখা:");
-  if(newPin !== confirmPin){ alert("❌ নিমিলিলে!"); return; }
-  localStorage.setItem('admin_pin_custom', newPin);
-  alert("✅ PIN সলনি হ'ল! এতিয়া নতুন PIN: " + newPin);
-}
+function tryAdminUnlock(){ if(!currentUser || currentUser.phone !== ADMIN_PHONE) return; let pin = prompt("👑 Admin PIN দিয়া:\n(প্রথমবাৰ তোমাৰ নম্বৰটোৱেই PIN)"); if(pin === getAdminPin()){ adminUnlocked = true; localStorage.setItem('admin_unlocked','yes'); alert("✅ Admin Unlock হ'ল Boss!"); renderBazar(); renderFeed(); openProfilePage(); } else { alert("❌ ভুল PIN!"); } }
+function changeAdminPin(){ if(!isAdmin()){ alert("Admin হে সলাব পাৰিব!"); return; } let oldPin = prompt("পুৰণা PIN দিয়া:"); if(oldPin !== getAdminPin()){ alert("❌ পুৰণা PIN ভুল!"); return; } let newPin = prompt("নতুন PIN লিখা:"); if(!newPin || newPin.length < 4){ alert("4 টাতকৈ বেছি লিখা!"); return; } let confirmPin = prompt("নতুন PIN টো আকৌ লিখা:"); if(newPin !== confirmPin){ alert("❌ নিমিলিলে!"); return; } localStorage.setItem('admin_pin_custom', newPin); alert("✅ PIN সলনি হ'ল! নতুন PIN: " + newPin); }
 function checkAdminOnProfile(){ if(currentUser && currentUser.phone === ADMIN_PHONE && !adminUnlocked){ if(confirm("তুমি Admin নেকি? PIN দি Unlock কৰিবা?")) tryAdminUnlock(); } }
+// ===== FIX: মানুহক নম্বৰেৰে চিনা, নামেৰে নহয় =====
+function isMyContent(item){ if(!currentUser || !item) return false; if(item.userPhone) return item.userPhone === currentUser.phone; return item.userName === currentUser.name; }
+function isOwnerCheck(ownerPhone, ownerName){ if(!currentUser) return false; if(ownerPhone && ownerPhone!=="undefined" && ownerPhone!=="") return ownerPhone === currentUser.phone; return ownerName === currentUser.name; }
 
 let currentUser=JSON.parse(localStorage.getItem('sonor_user')||'null');
 function getProfileKey(){if(!currentUser)return 'sonor_profile_pic_guest';return 'sonor_profile_pic_'+(currentUser.phone||'');}
@@ -89,206 +76,157 @@ const allDistricts=["Bajali","Baksa","Barpeta","Biswanath","Bongaigaon","Cachar"
 document.getElementById('districtList').innerHTML='<button class="active" onclick="filterByDistrict(\'All\',this)">All Assam</button>'+allDistricts.map(d=>`<button onclick="filterByDistrict('${d}',this)">${d}</button>`).join('');
 document.getElementById('reelDist').innerHTML='<option value="">জিলা</option>'+allDistricts.map(d=>`<option>${d}</option>`).join('');
 let selectedDistrict="All";
-const assameseSongsLibrary = [
-  {singer:'Zubeen Garg', cat:'Assamese', title:'HOTHATEI HERAL - Golden', url:'https://files.catbox.moe/c30t8z.mp3'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Jodi Jibonor Rong Bure', url:'https://files.catbox.moe/d16jpu.mp3'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Monor Nijanot', url:'https://files.catbox.moe/4xmbp0.mp3'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Bojhena Shey Bojhena', url:'https://files.catbox.moe/4paqy9.m4a'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Ek Chora Ek Chori', url:'https://files.catbox.moe/5a6rl4.m4a'},
-  {singer:'Zubeen Garg', cat:'Bollywood', title:'Dil Hua Hai Tukde', url:'https://files.catbox.moe/cqffid.m4a'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Ki Hobo Ei Jibon', url:'https://files.catbox.moe/lequai.m4a'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Mon Mane Na Title', url:'https://files.catbox.moe/p3cj98.m4a'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'O Bondhu Re - Tor Naam', url:'https://files.catbox.moe/dn3j8o.mp3'},
-  {singer:'Zubeen Garg', cat:'Assamese', title:'Moina Kun Bidhatai', url:'https://files.catbox.moe/r82h2u.mp3'},
-  {singer:'Neel Akash', cat:'Assamese', title:'Mon Hira Doi - Bihuwan 2024', url:'https://files.catbox.moe/8we1he.mp3'},
-  {singer:'Rupali Kashyap', cat:'Assamese', title:'Nagin', url:'https://files.catbox.moe/gtu9di.m4a'},
-  {singer:'Nikita', cat:'Assamese', title:'Tik Tik Koi', url:'https://files.catbox.moe/t8wz75.m4a'},
-  {singer:'Assamese', cat:'Assamese', title:'Assamese New Hit Top 11', url:'https://files.catbox.moe/igeffw.m4a'},
-  {singer:'Assamese', cat:'Assamese', title:'Aiso Mor Kalachand', url:'https://files.catbox.moe/7ah1k4.m4a'},
-  {singer:'Assamese Sad', cat:'Assamese', title:'Mur Mrityu Dina', url:'https://files.catbox.moe/3evgx2.mp3'},
-  {singer:'Sona Pakhi', cat:'Bangla', title:'Age Barir Malik Hou', url:'https://files.catbox.moe/fnse0a.m4a'},
-  {singer:'Atif Ahmed Niloy', cat:'Bangla', title:'Atif Best 10 Top Sad', url:'https://files.catbox.moe/ld3xlw.m4a'},
-  {singer:'Saiful Resma', cat:'Bangla', title:'Amay Eto Dukkho Dili', url:'https://files.catbox.moe/iofx6b.mp3'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Amar Dukkho Bujhar', url:'https://files.catbox.moe/ir1cau.m4a'},
-  {singer:'Saiful Tajlima', cat:'Bangla', title:'Ami Konba Deshe Jai', url:'https://files.catbox.moe/p4hzdh.mp3'},
-  {singer:'NRz Eshita', cat:'Bangla', title:'Ami Moira Jamu', url:'https://files.catbox.moe/ldrfnc.mp3'},
-  {singer:'Robiul', cat:'Bangla', title:'Ami Hoilam Doshire', url:'https://files.catbox.moe/qakzzl.mp3'},
-  {singer:'Miraj Khan', cat:'Bangla', title:'Ar Kotokal Shoibo Jala', url:'https://files.catbox.moe/290iiy.mp3'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Eto Dukkho Dili Bondhure', url:'https://files.catbox.moe/y0za4b.mp3'},
-  {singer:'O Sokina', cat:'Bangla', title:'O Sokina - Bangla Rap', url:'https://files.catbox.moe/4qohh7.m4a'},
-  {singer:'Jhuma Haldar', cat:'Bangla', title:'O Sathi Ekbar Ese Dekhe Jao', url:'https://files.catbox.moe/x1hoje.m4a'},
-  {singer:'DJ Emran', cat:'Bangla', title:'Kante Kante Gumai', url:'https://files.catbox.moe/e2yan4.mp3'},
-  {singer:'Atif Niloy', cat:'Bangla', title:'Kar Ba Choya', url:'https://files.catbox.moe/ch82uw.mp3'},
-  {singer:'F A Sumon', cat:'Bangla', title:'Jibon Dila Kancha Basher', url:'https://files.catbox.moe/in8l3i.m4a'},
-  {singer:'Tasrif Khan', cat:'Bangla', title:'Taito Ailam Sagore', url:'https://files.catbox.moe/012etn.m4a'},
-  {singer:'Shamim', cat:'Bangla', title:'Tumi Kar Lagiya Gathre', url:'https://files.catbox.moe/ksoaxm.mp3'},
-  {singer:'Rk Roman', cat:'Bangla', title:'Toyar Lai - Viral Dance', url:'https://files.catbox.moe/qt8ot6.m4a'},
-  {singer:'Roja', cat:'Bangla', title:'Dekho Dekho Bissobasi', url:'https://files.catbox.moe/jd9p8a.m4a'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Nijei Valo Hoite Parlam Na', url:'https://files.catbox.moe/obkfng.mp3'},
-  {singer:'Basudev', cat:'Bangla', title:'Pal Tule De - Folk', url:'https://files.catbox.moe/uczgj5.m4a'},
-  {singer:'Bangla', cat:'Bangla', title:'Pasher Barir Changra Pola', url:'https://files.catbox.moe/dth06y.m4a'},
-  {singer:'Bangla', cat:'Bangla', title:'Prothom Dekhar Kale Bondhu', url:'https://files.catbox.moe/1kd7sk.mp3'},
-  {singer:'Bangla', cat:'Bangla', title:'Fule Fule Sajiye Rekheche', url:'https://files.catbox.moe/cs7mvy.m4a'},
-  {singer:'Sharif Uddin', cat:'Bangla', title:'Boro Loker Meye', url:'https://files.catbox.moe/ba522j.mp3'},
-  {singer:'Bangla', cat:'Bangla', title:'Bondu Amar Asmaner Pori', url:'https://files.catbox.moe/4v1hoj.mp3'},
-  {singer:'Bangla', cat:'Bangla', title:'Buker Majhe Rekhe Tore', url:'https://files.catbox.moe/ti2apa.m4a'},
-  {singer:'Islamic', cat:'Bangla', title:'Mosjider O Palki Ailo', url:'https://files.catbox.moe/omfxbh.m4a'},
-  {singer:'Arijit', cat:'Bollywood', title:'Tum Hi Ho', url:'https://files.catbox.moe/e0mbes.mp3'},
-  {singer:'Arijit', cat:'Bollywood', title:'Agar Tum Saath Ho', url:'https://files.catbox.moe/ppema9.m4a'},
-  {singer:'Arijit', cat:'Bollywood', title:'Kesariya - Brahmastra', url:'https://files.catbox.moe/vy8b92.m4a'},
-  {singer:'Arijit', cat:'Bollywood', title:'Jhoome Jo Pathaan', url:'https://files.catbox.moe/j9o72t.mp3'},
-  {singer:'Arijit', cat:'Bangla', title:'Mon Bojhe Naa', url:'https://files.catbox.moe/qtlhxq.mp3'},
-  {singer:'Gogon Sakib', cat:'Bangla', title:'Onek Kedechi', url:'https://files.catbox.moe/4gkdu9.m4a'},
-  {singer:'Bangla Folk', cat:'Bangla', title:'Ami Bhalo Naire Bondhu', url:'https://files.catbox.moe/n3xzdb.m4a'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Amare Nosto Banaili Re Pagli', url:'https://files.catbox.moe/whmkf4.mp3'},
-  {singer:'Bangla', cat:'Bangla', title:'Poran - Lofi Slowed', url:'https://files.catbox.moe/3hnne4.m4a'},
-  {singer:'Bollywood', cat:'Bollywood', title:'Aashiqui 2 All Best Nonstop', url:'https://files.catbox.moe/8twehu.m4a'},
-  {singer:'Bollywood', cat:'Bollywood', title:'Afghan Jalebi - Phantom', url:'https://files.catbox.moe/8o05js.mp3'},
-  {singer:'O Priya', cat:'Bangla', title:'O Priya Re Priya - Arijit Singh', url:'https://files.catbox.moe/g5ur6z.mp3'},
-  {singer:'O Sahiba', cat:'Bollywood', title:'O Sahiba - Dil Hai Tumhaara', url:'https://files.catbox.moe/0kf1dc.mp3'},
-  {singer:'DJ Remix', cat:'Bollywood', title:'Odhani Odh Ke Nachu DJ Remix', url:'https://files.catbox.moe/s50t57.mp3'},
-  {singer:'Jasoda Sarkar', cat:'Bangla', title:'Ogo Priyo Ki Dosh Chilo', url:'https://files.catbox.moe/pbtzb9.mp3'},
-  {singer:'Ogulcan Gok', cat:'Club', title:'Lucky Club Mix 2023', url:'https://files.catbox.moe/v34z2o.mp3'},
-  {singer:'iPhone', cat:'Ringtone', title:'iPhone Message Ringtone', url:'https://files.catbox.moe/rzuvwl.mp3'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Kemon Koira Hoiba Porer', url:'https://files.catbox.moe/0ntxy4.m4a'},
-  {singer:'Bangla', cat:'Bangla', title:'Buk Fata Koster Gaan', url:'https://files.catbox.moe/nt5z5m.m4a'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Bulite Parina Bondhu', url:'https://files.catbox.moe/fmcon6.m4a'},
-  {singer:'Atif Niloy', cat:'Bangla', title:'Beche Asi Morar Moto', url:'https://files.catbox.moe/zi7c5x.m4a'},
-  {singer:'Bengali Lofi', cat:'Bangla', title:'Tor Moner Vitor Lofi', url:'https://files.catbox.moe/i0y7q0.m4a'},
-  {singer:'Bridal', cat:'Bollywood', title:'Sajan Teri Dulhan Status', url:'https://files.catbox.moe/0noaj3.m4a'},
-  {singer:'M M Kreem', cat:'Bollywood', title:'Mujh Mein Tu - Special 26', url:'https://files.catbox.moe/g8qrr1.m4a'},
-  {singer:'BTS', cat:'K-Pop', title:'Butter Special Performance', url:'https://files.catbox.moe/omtdyt.m4a'},
-  {singer:'Arijit Singh', cat:'Bollywood', title:'Sawan Aaya Hai', url:'https://files.catbox.moe/4qoux3.m4a'},
-  {singer:'DJ Remix', cat:'Bollywood', title:'Humne Tumko Dil Ye Diya DJ', url:'https://files.catbox.moe/pssbvu.m4a'},
-  {singer:'Old Is Gold', cat:'Bollywood', title:'Mohammad Aziz Hits Nonstop', url:'https://files.catbox.moe/f3ry5i.m4a'},
-  {singer:'Slowed Reverb', cat:'Bollywood', title:'Bedardeya x Kahani Suno Slowed', url:'https://files.catbox.moe/5w8ozj.m4a'},
-  {singer:'Azaan Sami', cat:'Bollywood', title:'Aaram Aata Hai Ik Lamha', url:'https://files.catbox.moe/a8bsrs.mp3'},
-  {singer:'Sad', cat:'Bollywood', title:'Aawaz Do Humko Sad', url:'https://files.catbox.moe/0oveiw.mp3'},
-  {singer:'Funny', cat:'Ringtone', title:'Abe Yaar Funny Ringtone', url:'https://files.catbox.moe/5g1cl6.m4a'},
-  {singer:'Adnan Sami', cat:'Bollywood', title:'O Meri Jaan Teri Kasam', url:'https://files.catbox.moe/m3dokc.mp3'},
-  {singer:'Arabic', cat:'Arabic', title:'Afra-e-Frig Arabian Sad', url:'https://files.catbox.moe/3v7m1w.mp3'},
-  {singer:'Aplus', cat:'Pakistani', title:'Duhaiyan Mere Bewafa OST', url:'https://files.catbox.moe/mxy2hd.m4a'},
-  {singer:'Refugee', cat:'Bollywood', title:'Aisa Lagta Hai Refugee', url:'https://files.catbox.moe/zhz1wr.mp3'},
-  {singer:'B Praak', cat:'Bollywood', title:'Aisi Khuda Dua Dede', url:'https://files.catbox.moe/e6tw36.m4a'},
-  {singer:'Aj Jonmodin', cat:'Bangla', title:'Aj Jonmodin Tomar', url:'https://files.catbox.moe/w4oohz.mp3'},
-  {singer:'Ishan Creation', cat:'Bangla', title:'Aka Mone Prosno Sudhu Tor Naam', url:'https://files.catbox.moe/nivxkc.m4a'},
-  {singer:'Akeli', cat:'Bollywood', title:'Akeli Na Bazar Jaya Karo', url:'https://files.catbox.moe/qjbyba.mp3'},
-  {singer:'Bangla', cat:'Bangla', title:'Allah Aamy Kala Banaise', url:'https://files.catbox.moe/l3x5e5.m4a'},
-  {singer:'Lofi Mashup', cat:'Lofi', title:'Alone Night Sad Broken Mashup', url:'https://files.catbox.moe/zz9fvo.m4a'},
-  {singer:'Afran Nisho', cat:'Bangla', title:'Amar Aguner Chai Jome Jome', url:'https://files.catbox.moe/3wijs5.m4a'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Amar Dukkhe', url:'https://files.catbox.moe/3gkuy2.mp3'},
-  {singer:'Bangla Folk', cat:'Bangla', title:'Amar Jonom Gelo Bhule Bhule', url:'https://files.catbox.moe/294bo6.mp3'},
-  {singer:'Akash Mahmud', cat:'Bangla', title:'Amar Koste Gora Premer Bagan', url:'https://files.catbox.moe/ri8qew.m4a'},
-  {singer:'Bangla', cat:'Bangla', title:'Amar Ontoray Amar Kolizay', url:'https://files.catbox.moe/p7twt2.mp3'},
-  {singer:'Amaro Porano', cat:'Bangla', title:'Amaro Porano Jaha Chay', url:'https://files.catbox.moe/gb4j30.mp3'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Ami Ato Nosto Chilam Nare', url:'https://files.catbox.moe/jgevtu.mp3'},
-  {singer:'Bangla Sad', cat:'Bangla', title:'Ami Hoilam Doshi', url:'https://files.catbox.moe/f3c4ld.mp3'},
-  {singer:'Emon Khan', cat:'Bangla', title:'Ami Morle Shanti Te Gumaio', url:'https://files.catbox.moe/7p8k4a.mp3'},
-  {singer:'AP Dhillon', cat:'Mashup', title:'Saada Pyaar x Saajna Mashup Lofi', url:'https://files.catbox.moe/r99j08.mp3'},
-  {singer:'Bangla Folk', cat:'Bangla', title:'Apon Manush Chena Boro Daay', url:'https://files.catbox.moe/gpkkpl.mp3'},
-  {singer:'Ankit Tiwari', cat:'Bollywood', title:'Ishq Mubarak Lyrics', url:'https://files.catbox.moe/h3np5u.mp3'},
-  {singer:'Arijit Singh', cat:'Bollywood', title:'Khairiyat Puchho Chhichhore', url:'https://files.catbox.moe/t4owrq.mp3'},
-  {singer:'Baul Sukumar', cat:'Bangla', title:'Ashar Prodip Jele Ajo Bose Achi', url:'https://files.catbox.moe/lqzowg.mp3'},
-  {singer:'Ashraf Vandari', cat:'Bangla', title:'Ei Duniyata Putul Khela', url:'https://files.catbox.moe/6hsx2e.mp3'},
-  {singer:'Bangla Folk', cat:'Bangla', title:'Asmane Tor Bari Bondhu', url:'https://files.catbox.moe/r2zzif.m4a'},
-  {singer:'Atif Ahmed Niloy', cat:'Bangla', title:'Dak Diyache Morone', url:'https://files.catbox.moe/czjrog.m4a'},
-  {singer:'Ranbir Katrina', cat:'Bollywood', title:'Galti Se Mistake Jagga Jasoos', url:'https://files.catbox.moe/kvykhm.mp3'},
-  {singer:'Bangla Lofi', cat:'Bangla', title:'Jani Na Tor Preme Ki Jadu', url:'https://files.catbox.moe/2cxto4.m4a'},
-  {singer:'Jass Manak', cat:'Lofi', title:'30 Min Lofi Mashup Slowed Reverb', url:'https://files.catbox.moe/i2vgdv.m4a'},
-  {singer:'Bangla', cat:'Bangla', title:'Je Preme Te Swapno Dekhe Mon', url:'https://files.catbox.moe/sngpbs.m4a'},
-  {singer:'Atif Aslam', cat:'Bollywood', title:'Jeene Laga Hoon Ramaiya', url:'https://files.catbox.moe/1wmann.mp3'},
-  {singer:'Gamcha Palash', cat:'Bangla', title:'Jibon Manei To Jontrona', url:'https://files.catbox.moe/b0u76n.m4a'},
-  {singer:'Lofi', cat:'Bangla', title:'Jibone Prothom Tumi Sesh Bhalobasa Lofi', url:'https://files.catbox.moe/lck36a.m4a'},
-  {singer:'Parmanu', cat:'Bollywood', title:'Jitni Dafa Female Cover', url:'https://files.catbox.moe/2ny25o.mp3'},
+const assameseSongsLibrary=[
+{singer:'Zubeen Garg',cat:'Assamese',title:'HOTHATEI HERAL - Golden',url:'https://files.catbox.moe/c30t8z.mp3'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Jodi Jibonor Rong Bure',url:'https://files.catbox.moe/d16jpu.mp3'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Monor Nijanot',url:'https://files.catbox.moe/4xmbp0.mp3'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Bojhena Shey Bojhena',url:'https://files.catbox.moe/4paqy9.m4a'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Ek Chora Ek Chori',url:'https://files.catbox.moe/5a6rl4.m4a'},
+{singer:'Zubeen Garg',cat:'Bollywood',title:'Dil Hua Hai Tukde',url:'https://files.catbox.moe/cqffid.m4a'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Ki Hobo Ei Jibon',url:'https://files.catbox.moe/lequai.m4a'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Mon Mane Na Title',url:'https://files.catbox.moe/p3cj98.m4a'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'O Bondhu Re - Tor Naam',url:'https://files.catbox.moe/dn3j8o.mp3'},
+{singer:'Zubeen Garg',cat:'Assamese',title:'Moina Kun Bidhatai',url:'https://files.catbox.moe/r82h2u.mp3'},
+{singer:'Neel Akash',cat:'Assamese',title:'Mon Hira Doi - Bihuwan 2024',url:'https://files.catbox.moe/8we1he.mp3'},
+{singer:'Rupali Kashyap',cat:'Assamese',title:'Nagin',url:'https://files.catbox.moe/gtu9di.m4a'},
+{singer:'Nikita',cat:'Assamese',title:'Tik Tik Koi',url:'https://files.catbox.moe/t8wz75.m4a'},
+{singer:'Assamese',cat:'Assamese',title:'Assamese New Hit Top 11',url:'https://files.catbox.moe/igeffw.m4a'},
+{singer:'Assamese',cat:'Assamese',title:'Aiso Mor Kalachand',url:'https://files.catbox.moe/7ah1k4.m4a'},
+{singer:'Assamese Sad',cat:'Assamese',title:'Mur Mrityu Dina',url:'https://files.catbox.moe/3evgx2.mp3'},
+{singer:'Sona Pakhi',cat:'Bangla',title:'Age Barir Malik Hou',url:'https://files.catbox.moe/fnse0a.m4a'},
+{singer:'Atif Ahmed Niloy',cat:'Bangla',title:'Atif Best 10 Top Sad',url:'https://files.catbox.moe/ld3xlw.m4a'},
+{singer:'Saiful Resma',cat:'Bangla',title:'Amay Eto Dukkho Dili',url:'https://files.catbox.moe/iofx6b.mp3'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Amar Dukkho Bujhar',url:'https://files.catbox.moe/ir1cau.m4a'},
+{singer:'Saiful Tajlima',cat:'Bangla',title:'Ami Konba Deshe Jai',url:'https://files.catbox.moe/p4hzdh.mp3'},
+{singer:'NRz Eshita',cat:'Bangla',title:'Ami Moira Jamu',url:'https://files.catbox.moe/ldrfnc.mp3'},
+{singer:'Robiul',cat:'Bangla',title:'Ami Hoilam Doshire',url:'https://files.catbox.moe/qakzzl.mp3'},
+{singer:'Miraj Khan',cat:'Bangla',title:'Ar Kotokal Shoibo Jala',url:'https://files.catbox.moe/290iiy.mp3'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Eto Dukkho Dili Bondhure',url:'https://files.catbox.moe/y0za4b.mp3'},
+{singer:'O Sokina',cat:'Bangla',title:'O Sokina - Bangla Rap',url:'https://files.catbox.moe/4qohh7.m4a'},
+{singer:'Jhuma Haldar',cat:'Bangla',title:'O Sathi Ekbar Ese Dekhe Jao',url:'https://files.catbox.moe/x1hoje.m4a'},
+{singer:'DJ Emran',cat:'Bangla',title:'Kante Kante Gumai',url:'https://files.catbox.moe/e2yan4.mp3'},
+{singer:'Atif Niloy',cat:'Bangla',title:'Kar Ba Choya',url:'https://files.catbox.moe/ch82uw.mp3'},
+{singer:'F A Sumon',cat:'Bangla',title:'Jibon Dila Kancha Basher',url:'https://files.catbox.moe/in8l3i.m4a'},
+{singer:'Tasrif Khan',cat:'Bangla',title:'Taito Ailam Sagore',url:'https://files.catbox.moe/012etn.m4a'},
+{singer:'Shamim',cat:'Bangla',title:'Tumi Kar Lagiya Gathre',url:'https://files.catbox.moe/ksoaxm.mp3'},
+{singer:'Rk Roman',cat:'Bangla',title:'Toyar Lai - Viral Dance',url:'https://files.catbox.moe/qt8ot6.m4a'},
+{singer:'Roja',cat:'Bangla',title:'Dekho Dekho Bissobasi',url:'https://files.catbox.moe/jd9p8a.m4a'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Nijei Valo Hoite Parlam Na',url:'https://files.catbox.moe/obkfng.mp3'},
+{singer:'Basudev',cat:'Bangla',title:'Pal Tule De - Folk',url:'https://files.catbox.moe/uczgj5.m4a'},
+{singer:'Bangla',cat:'Bangla',title:'Pasher Barir Changra Pola',url:'https://files.catbox.moe/dth06y.m4a'},
+{singer:'Bangla',cat:'Bangla',title:'Prothom Dekhar Kale Bondhu',url:'https://files.catbox.moe/1kd7sk.mp3'},
+{singer:'Bangla',cat:'Bangla',title:'Fule Fule Sajiye Rekheche',url:'https://files.catbox.moe/cs7mvy.m4a'},
+{singer:'Sharif Uddin',cat:'Bangla',title:'Boro Loker Meye',url:'https://files.catbox.moe/ba522j.mp3'},
+{singer:'Bangla',cat:'Bangla',title:'Bondu Amar Asmaner Pori',url:'https://files.catbox.moe/4v1hoj.mp3'},
+{singer:'Bangla',cat:'Bangla',title:'Buker Majhe Rekhe Tore',url:'https://files.catbox.moe/ti2apa.m4a'},
+{singer:'Islamic',cat:'Bangla',title:'Mosjider O Palki Ailo',url:'https://files.catbox.moe/omfxbh.m4a'},
+{singer:'Arijit',cat:'Bollywood',title:'Tum Hi Ho',url:'https://files.catbox.moe/e0mbes.mp3'},
+{singer:'Arijit',cat:'Bollywood',title:'Agar Tum Saath Ho',url:'https://files.catbox.moe/ppema9.m4a'},
+{singer:'Arijit',cat:'Bollywood',title:'Kesariya - Brahmastra',url:'https://files.catbox.moe/vy8b92.m4a'},
+{singer:'Arijit',cat:'Bollywood',title:'Jhoome Jo Pathaan',url:'https://files.catbox.moe/j9o72t.mp3'},
+{singer:'Arijit',cat:'Bangla',title:'Mon Bojhe Naa',url:'https://files.catbox.moe/qtlhxq.mp3'},
+{singer:'Gogon Sakib',cat:'Bangla',title:'Onek Kedechi',url:'https://files.catbox.moe/4gkdu9.m4a'},
+{singer:'Bangla Folk',cat:'Bangla',title:'Ami Bhalo Naire Bondhu',url:'https://files.catbox.moe/n3xzdb.m4a'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Amare Nosto Banaili Re Pagli',url:'https://files.catbox.moe/whmkf4.mp3'},
+{singer:'Bangla',cat:'Bangla',title:'Poran - Lofi Slowed',url:'https://files.catbox.moe/3hnne4.m4a'},
+{singer:'Bollywood',cat:'Bollywood',title:'Aashiqui 2 All Best Nonstop',url:'https://files.catbox.moe/8twehu.m4a'},
+{singer:'Bollywood',cat:'Bollywood',title:'Afghan Jalebi - Phantom',url:'https://files.catbox.moe/8o05js.mp3'},
+{singer:'O Priya',cat:'Bangla',title:'O Priya Re Priya - Arijit Singh',url:'https://files.catbox.moe/g5ur6z.mp3'},
+{singer:'O Sahiba',cat:'Bollywood',title:'O Sahiba - Dil Hai Tumhaara',url:'https://files.catbox.moe/0kf1dc.mp3'},
+{singer:'DJ Remix',cat:'Bollywood',title:'Odhani Odh Ke Nachu DJ Remix',url:'https://files.catbox.moe/s50t57.mp3'},
+{singer:'Jasoda Sarkar',cat:'Bangla',title:'Ogo Priyo Ki Dosh Chilo',url:'https://files.catbox.moe/pbtzb9.mp3'},
+{singer:'Ogulcan Gok',cat:'Club',title:'Lucky Club Mix 2023',url:'https://files.catbox.moe/v34z2o.mp3'},
+{singer:'iPhone',cat:'Ringtone',title:'iPhone Message Ringtone',url:'https://files.catbox.moe/rzuvwl.mp3'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Kemon Koira Hoiba Porer',url:'https://files.catbox.moe/0ntxy4.m4a'},
+{singer:'Bangla',cat:'Bangla',title:'Buk Fata Koster Gaan',url:'https://files.catbox.moe/nt5z5m.m4a'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Bulite Parina Bondhu',url:'https://files.catbox.moe/fmcon6.m4a'},
+{singer:'Atif Niloy',cat:'Bangla',title:'Beche Asi Morar Moto',url:'https://files.catbox.moe/zi7c5x.m4a'},
+{singer:'Bengali Lofi',cat:'Bangla',title:'Tor Moner Vitor Lofi',url:'https://files.catbox.moe/i0y7q0.m4a'},
+{singer:'Bridal',cat:'Bollywood',title:'Sajan Teri Dulhan Status',url:'https://files.catbox.moe/0noaj3.m4a'},
+{singer:'M M Kreem',cat:'Bollywood',title:'Mujh Mein Tu - Special 26',url:'https://files.catbox.moe/g8qrr1.m4a'},
+{singer:'BTS',cat:'K-Pop',title:'Butter Special Performance',url:'https://files.catbox.moe/omtdyt.m4a'},
+{singer:'Arijit Singh',cat:'Bollywood',title:'Sawan Aaya Hai',url:'https://files.catbox.moe/4qoux3.m4a'},
+{singer:'DJ Remix',cat:'Bollywood',title:'Humne Tumko Dil Ye Diya DJ',url:'https://files.catbox.moe/pssbvu.m4a'},
+{singer:'Old Is Gold',cat:'Bollywood',title:'Mohammad Aziz Hits Nonstop',url:'https://files.catbox.moe/f3ry5i.m4a'},
+{singer:'Slowed Reverb',cat:'Bollywood',title:'Bedardeya x Kahani Suno Slowed',url:'https://files.catbox.moe/5w8ozj.m4a'},
+{singer:'Azaan Sami',cat:'Bollywood',title:'Aaram Aata Hai Ik Lamha',url:'https://files.catbox.moe/a8bsrs.mp3'},
+{singer:'Sad',cat:'Bollywood',title:'Aawaz Do Humko Sad',url:'https://files.catbox.moe/0oveiw.mp3'},
+{singer:'Funny',cat:'Ringtone',title:'Abe Yaar Funny Ringtone',url:'https://files.catbox.moe/5g1cl6.m4a'},
+{singer:'Adnan Sami',cat:'Bollywood',title:'O Meri Jaan Teri Kasam',url:'https://files.catbox.moe/m3dokc.mp3'},
+{singer:'Arabic',cat:'Arabic',title:'Afra-e-Frig Arabian Sad',url:'https://files.catbox.moe/3v7m1w.mp3'},
+{singer:'Aplus',cat:'Pakistani',title:'Duhaiyan Mere Bewafa OST',url:'https://files.catbox.moe/mxy2hd.m4a'},
+{singer:'Refugee',cat:'Bollywood',title:'Aisa Lagta Hai Refugee',url:'https://files.catbox.moe/zhz1wr.mp3'},
+{singer:'B Praak',cat:'Bollywood',title:'Aisi Khuda Dua Dede',url:'https://files.catbox.moe/e6tw36.m4a'},
+{singer:'Aj Jonmodin',cat:'Bangla',title:'Aj Jonmodin Tomar',url:'https://files.catbox.moe/w4oohz.mp3'},
+{singer:'Ishan Creation',cat:'Bangla',title:'Aka Mone Prosno Sudhu Tor Naam',url:'https://files.catbox.moe/nivxkc.m4a'},
+{singer:'Akeli',cat:'Bollywood',title:'Akeli Na Bazar Jaya Karo',url:'https://files.catbox.moe/qjbyba.mp3'},
+{singer:'Bangla',cat:'Bangla',title:'Allah Aamy Kala Banaise',url:'https://files.catbox.moe/l3x5e5.m4a'},
+{singer:'Lofi Mashup',cat:'Lofi',title:'Alone Night Sad Broken Mashup',url:'https://files.catbox.moe/zz9fvo.m4a'},
+{singer:'Afran Nisho',cat:'Bangla',title:'Amar Aguner Chai Jome Jome',url:'https://files.catbox.moe/3wijs5.m4a'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Amar Dukkhe',url:'https://files.catbox.moe/3gkuy2.mp3'},
+{singer:'Bangla Folk',cat:'Bangla',title:'Amar Jonom Gelo Bhule Bhule',url:'https://files.catbox.moe/294bo6.mp3'},
+{singer:'Akash Mahmud',cat:'Bangla',title:'Amar Koste Gora Premer Bagan',url:'https://files.catbox.moe/ri8qew.m4a'},
+{singer:'Bangla',cat:'Bangla',title:'Amar Ontoray Amar Kolizay',url:'https://files.catbox.moe/p7twt2.mp3'},
+{singer:'Amaro Porano',cat:'Bangla',title:'Amaro Porano Jaha Chay',url:'https://files.catbox.moe/gb4j30.mp3'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Ami Ato Nosto Chilam Nare',url:'https://files.catbox.moe/jgevtu.mp3'},
+{singer:'Bangla Sad',cat:'Bangla',title:'Ami Hoilam Doshi',url:'https://files.catbox.moe/f3c4ld.mp3'},
+{singer:'Emon Khan',cat:'Bangla',title:'Ami Morle Shanti Te Gumaio',url:'https://files.catbox.moe/7p8k4a.mp3'},
+{singer:'AP Dhillon',cat:'Mashup',title:'Saada Pyaar x Saajna Mashup Lofi',url:'https://files.catbox.moe/r99j08.mp3'},
+{singer:'Bangla Folk',cat:'Bangla',title:'Apon Manush Chena Boro Daay',url:'https://files.catbox.moe/gpkkpl.mp3'},
+{singer:'Ankit Tiwari',cat:'Bollywood',title:'Ishq Mubarak Lyrics',url:'https://files.catbox.moe/h3np5u.mp3'},
+{singer:'Arijit Singh',cat:'Bollywood',title:'Khairiyat Puchho Chhichhore',url:'https://files.catbox.moe/t4owrq.mp3'},
+{singer:'Baul Sukumar',cat:'Bangla',title:'Ashar Prodip Jele Ajo Bose Achi',url:'https://files.catbox.moe/lqzowg.mp3'},
+{singer:'Ashraf Vandari',cat:'Bangla',title:'Ei Duniyata Putul Khela',url:'https://files.catbox.moe/6hsx2e.mp3'},
+{singer:'Bangla Folk',cat:'Bangla',title:'Asmane Tor Bari Bondhu',url:'https://files.catbox.moe/r2zzif.m4a'},
+{singer:'Atif Ahmed Niloy',cat:'Bangla',title:'Dak Diyache Morone',url:'https://files.catbox.moe/czjrog.m4a'},
+{singer:'Ranbir Katrina',cat:'Bollywood',title:'Galti Se Mistake Jagga Jasoos',url:'https://files.catbox.moe/kvykhm.mp3'},
+{singer:'Bangla Lofi',cat:'Bangla',title:'Jani Na Tor Preme Ki Jadu',url:'https://files.catbox.moe/2cxto4.m4a'},
+{singer:'Jass Manak',cat:'Lofi',title:'30 Min Lofi Mashup Slowed Reverb',url:'https://files.catbox.moe/i2vgdv.m4a'},
+{singer:'Bangla',cat:'Bangla',title:'Je Preme Te Swapno Dekhe Mon',url:'https://files.catbox.moe/sngpbs.m4a'},
+{singer:'Atif Aslam',cat:'Bollywood',title:'Jeene Laga Hoon Ramaiya',url:'https://files.catbox.moe/1wmann.mp3'},
+{singer:'Gamcha Palash',cat:'Bangla',title:'Jibon Manei To Jontrona',url:'https://files.catbox.moe/b0u76n.m4a'},
+{singer:'Lofi',cat:'Bangla',title:'Jibone Prothom Tumi Sesh Bhalobasa Lofi',url:'https://files.catbox.moe/lck36a.m4a'},
+{singer:'Parmanu',cat:'Bollywood',title:'Jitni Dafa Female Cover',url:'https://files.catbox.moe/2ny25o.mp3'},
 ];
-function renderSongsList(filter){
-  filter = filter || 'All';
-  const sel = document.getElementById('allSongsSelect');
-  if(!sel) return;
-  let filtered = filter==='All' ? assameseSongsLibrary : assameseSongsLibrary.filter(s=>s.singer===filter || s.cat===filter || s.singer.includes(filter));
-  let html = '<option value="">🎵 '+filter+' - '+filtered.length+' গীত</option>';
-  filtered.forEach(s=>{html+=`<option value="${s.url}||${s.title}">${s.singer} - ${s.title}</option>`;});
-  sel.innerHTML=html;
-}
-function filterSingers(name,btn){
-  document.querySelectorAll('.singerFilterBtn').forEach(b=>{b.style.background='#1a1a1a';b.style.color='#fff';});
-  if(btn){btn.style.background='gold';btn.style.color='#000';}
-  renderSongsList(name);
-}
-function selectAnySong(val){
-  if(!val) return;
-  let parts = val.split('||'); if(parts.length<2) return;
-  selectedPostAudioUrl=parts[0]; selectedPostAudio=null;
-  let pv=document.getElementById('postAudioPreview');
-  if(pv) pv.innerHTML=`<div style="background:#1a1a1a;padding:8px 12px;border-radius:12px;border:1px solid #ff69b4;"><div style="color:#ff69b4;font-size:12px">🎵 ${parts[1]}</div><audio controls autoplay style="width:100%;margin-top:6px"><source src="${parts[0]}"></audio><button onclick="clearPostAudio()" style="margin-top:6px;background:#ff2222;color:#fff;border:0;border-radius:8px;padding:4px 10px">Remove</button></div>`;
-}
+function renderSongsList(filter){ filter=filter||'All'; const sel=document.getElementById('allSongsSelect'); if(!sel) return; let filtered=filter==='All'?assameseSongsLibrary:assameseSongsLibrary.filter(s=>s.singer===filter||s.cat===filter||s.singer.includes(filter)); let html='<option value="">🎵 '+filter+' - '+filtered.length+' গীত</option>'; filtered.forEach(s=>{html+=`<option value="${s.url}||${s.title}">${s.singer} - ${s.title}</option>`;}); sel.innerHTML=html; }
+function filterSingers(name,btn){ document.querySelectorAll('.singerFilterBtn').forEach(b=>{b.style.background='#1a1a1a';b.style.color='#fff';}); if(btn){btn.style.background='gold';btn.style.color='#000';} renderSongsList(name); }
+function selectAnySong(val){ if(!val) return; let parts=val.split('||'); if(parts.length<2) return; selectedPostAudioUrl=parts[0]; selectedPostAudio=null; let pv=document.getElementById('postAudioPreview'); if(pv) pv.innerHTML=`<div style="background:#1a1a1a;padding:8px 12px;border-radius:12px;border:1px solid #ff69b4;"><div style="color:#ff69b4;font-size:12px">🎵 ${parts[1]}</div><audio controls autoplay style="width:100%;margin-top:6px"><source src="${parts[0]}"></audio><button onclick="clearPostAudio()" style="margin-top:6px;background:#ff2222;color:#fff;border:0;border-radius:8px;padding:4px 10px">Remove</button></div>`; }
 function filterByDistrict(n,b){selectedDistrict=n;document.querySelectorAll('.districts button').forEach(x=>x.classList.remove('active'));b.classList.add('active');renderFeed();renderReels();renderBazar();}
-function switchTab(t,e){
-  currentTab=t;
-  document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active'));
-  if(e) e.classList.add('active');
-  let homeFeed=document.getElementById('feed'); let reelsFeed=document.getElementById('reelsFeed'); let bazarFeed=document.getElementById('bazarFeed');
-  if(t==='home'){ homeFeed.style.display='block'; reelsFeed.style.display='none'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderFeed(); }
-  else if(t==='bazar'){ homeFeed.style.display='none'; reelsFeed.style.display='none'; bazarFeed.style.display='block'; window.scrollTo(0,0); renderBazar(); }
-  else { homeFeed.style.display='none'; reelsFeed.style.display='block'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderReels(); }
-}
+function switchTab(t,e){ currentTab=t; document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.remove('active')); if(e) e.classList.add('active'); let homeFeed=document.getElementById('feed'); let reelsFeed=document.getElementById('reelsFeed'); let bazarFeed=document.getElementById('bazarFeed'); if(t==='home'){ homeFeed.style.display='block'; reelsFeed.style.display='none'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderFeed(); } else if(t==='bazar'){ homeFeed.style.display='none'; reelsFeed.style.display='none'; bazarFeed.style.display='block'; window.scrollTo(0,0); renderBazar(); } else { homeFeed.style.display='none'; reelsFeed.style.display='block'; bazarFeed.style.display='none'; window.scrollTo(0,0); renderReels(); } }
 function goHome(){switchTab('home', document.querySelectorAll('.bottom-nav button')[0]);}
 function openReelsUpload(){if(!currentUser){openAuth();return;}document.getElementById('reelsModal').style.display='flex';}
 function closeReelsUpload(){document.getElementById('reelsModal').style.display='none';document.getElementById('uploadStatus').innerText='';document.getElementById('progBar').style.display='none';}
 function compressImage(file, maxW, quality){return new Promise(res=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');let w=img.width,h=img.height;if(w>maxW){h=h*maxW/w;w=maxW;}c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c.toDataURL('image/jpeg',quality));};img.src=e.target.result;};r.readAsDataURL(file);});}
 function isVideoUrl(url){if(!url) return false; return url.startsWith('data:video') || url.includes('.mp4') || url.includes('.webm') || url.includes('catbox');}
-// ===== VIDEO COMPRESS - MB -> সৰু MB =====
 async function compressVideo(file){
-  let status = document.getElementById('uploadStatus');
-  if(status) status.innerText = 'Video সৰু কৰি আছোঁ... ' + (file.size/1024/1024).toFixed(1) + 'MB →';
-  if(file.size < 10*1024*1024){ if(status) status.innerText = 'Video আগৰ পৰাই সৰু, Direct Upload...'; return file; }
-  try{
-    const { createFFmpeg, fetchFile } = FFmpeg;
-    const ffmpeg = createFFmpeg({ log: false });
-    await ffmpeg.load();
-    ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(file));
-    await ffmpeg.run('-i', 'input.mp4', '-vf', 'scale=480:-2', '-b:v', '800k', '-b:a', '96k', '-preset', 'veryfast', 'output.mp4');
-    const data = ffmpeg.FS('readFile', 'output.mp4');
-    let compressed = new File([data.buffer], 'compressed.mp4', { type: 'video/mp4' });
-    if(status) status.innerText = '✅ ' + (file.size/1024/1024).toFixed(1) + 'MB → ' + (compressed.size/1024/1024).toFixed(1) + 'MB হ\'ল! Upload কৰি আছোঁ...';
-    return compressed;
-  }catch(e){ console.log("Compress Fail, Original Upload:", e); if(status) status.innerText = 'Compress নহ\'ল, Original Upload কৰি আছোঁ...'; return file; }
+  let status=document.getElementById('uploadStatus');
+  if(status) status.innerText='Video সৰু কৰি আছোঁ... '+(file.size/1024/1024).toFixed(1)+'MB →';
+  if(file.size < 10*1024*1024){ if(status) status.innerText='Video আগৰ পৰাই সৰু, Direct Upload...'; return file; }
+  try{ const { createFFmpeg, fetchFile } = FFmpeg; const ffmpeg=createFFmpeg({log:false}); await ffmpeg.load(); ffmpeg.FS('writeFile','input.mp4',await fetchFile(file)); await ffmpeg.run('-i','input.mp4','-vf','scale=480:-2','-b:v','800k','-b:a','96k','-preset','veryfast','output.mp4'); const data=ffmpeg.FS('readFile','output.mp4'); let compressed=new File([data.buffer],'compressed.mp4',{type:'video/mp4'}); if(status) status.innerText='✅ '+(file.size/1024/1024).toFixed(1)+'MB → '+(compressed.size/1024/1024).toFixed(1)+'MB হ\'ল! Upload কৰি আছোঁ...'; return compressed; }catch(e){ console.log(e); if(status) status.innerText='Compress নহ\'ল, Original Upload...'; return file; }
 }
 async function uploadReelNow(){
-  let originalFile=document.getElementById('reelFile').files[0];
-  const title=document.getElementById('reelTitle').value.trim();
-  const status=document.getElementById('uploadStatus'); const bar=document.getElementById('progBar'); const fill=document.getElementById('progFill');
-  if(!currentUser){ alert('আগতে Login কৰা!'); return; }
-  if(!originalFile){alert('Video Select কৰা!');return;} if(!title){alert('গানৰ নাম লিখা!');return;}
-  let sizeMB = originalFile.size/1024/1024;
-  if(sizeMB > 100){ alert('Video বেছি ডাঙৰ! '+sizeMB.toFixed(1)+'MB হৈছে। 100MB তকৈ সৰু Video দিয়া।'); return; }
+  let originalFile=document.getElementById('reelFile').files[0]; const title=document.getElementById('reelTitle').value.trim(); const status=document.getElementById('uploadStatus'); const bar=document.getElementById('progBar'); const fill=document.getElementById('progFill');
+  if(!currentUser){ alert('আগতে Login কৰা!'); return; } if(!originalFile){alert('Video Select কৰা!');return;} if(!title){alert('গানৰ নাম লিখা!');return;}
+  let sizeMB=originalFile.size/1024/1024; if(sizeMB>100){ alert('Video বেছি ডাঙৰ! '+sizeMB.toFixed(1)+'MB। 100MB তকৈ সৰু দিয়া।'); return; }
   bar.style.display='block';fill.style.width='20%';status.innerText='Compress কৰি আছোঁ...';
-  try{
-    const file = await compressVideo(originalFile);
-    let fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file); fill.style.width='50%'; status.innerText='Uploading... '+ (file.size/1024/1024).toFixed(1)+'MB';
-    let controller = new AbortController(); let timeout = setTimeout(()=>controller.abort(), 90000);
-    let resp=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd, signal:controller.signal}); clearTimeout(timeout);
-    let url=(await resp.text()).trim();
-    if(!url.startsWith('http')){ alert('Catbox Busy! 5 মিনিট পিছত আকৌ চেষ্টা কৰা।'); bar.style.display='none'; status.innerText='Catbox Busy'; return; }
-    fill.style.width='85%';status.innerText='Saving...';
-    await db.collection('reels').add({title:title,url:url,type:'video',district:document.getElementById('reelDist').value||selectedDistrict,userName:currentUser.name,userPhoto:profilePic||'',likes:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    fill.style.width='100%';status.innerText='SUCCESS! ✅'; alert('✅ Reels Upload হ\'ল!');
-    setTimeout(()=>{closeReelsUpload();document.getElementById('reelFile').value='';document.getElementById('reelTitle').value='';switchTab('reels',document.querySelectorAll('.bottom-nav button')[1]);},800);
-  }catch(e){ console.log(e); bar.style.display='none'; alert('Upload Fail: '+e.message); status.innerText='Failed: '+e.message; }
+  try{ const file=await compressVideo(originalFile); let fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',file); fill.style.width='50%'; status.innerText='Uploading... '+(file.size/1024/1024).toFixed(1)+'MB'; let controller=new AbortController(); let timeout=setTimeout(()=>controller.abort(),90000); let resp=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd,signal:controller.signal}); clearTimeout(timeout); let url=(await resp.text()).trim(); if(!url.startsWith('http')){ alert('Catbox Busy! 5 মিনিট পিছত চেষ্টা কৰা।'); bar.style.display='none'; return; } fill.style.width='85%';status.innerText='Saving...'; await db.collection('reels').add({title:title,url:url,type:'video',district:document.getElementById('reelDist').value||selectedDistrict,userName:currentUser.name,userPhone:currentUser.phone,userPhoto:profilePic||'',likes:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); fill.style.width='100%';status.innerText='SUCCESS! ✅'; alert('✅ Reels Upload হ\'ল!'); setTimeout(()=>{closeReelsUpload();document.getElementById('reelFile').value='';document.getElementById('reelTitle').value='';switchTab('reels',document.querySelectorAll('.bottom-nav button')[1]);},800); }catch(e){ bar.style.display='none'; alert('Upload Fail: '+e.message); }
 }
-db.collection("reels").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{allReels=[];s.forEach(d=>allReels.push({id:d.id,...d.data()}));if(currentTab==='reels')renderReels();if(document.getElementById('profilePage').style.display==='block')openProfilePage();});
+db.collection("reels").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{allReels=[];s.forEach(d=>allReels.push({id:d.id,...d.data()}));if(currentTab==='reels')renderReels();});
 function renderReels(){
   const feed=document.getElementById('reelsFeed'); let filtered=selectedDistrict==="All"?allReels:allReels.filter(p=>p.district===selectedDistrict);
   if(!filtered.length){feed.innerHTML='<div class="card" style="text-align:center;color:#888;padding:30px">Reels নাই</div>';return;}
   feed.innerHTML=filtered.map(d=>{
-    let isFollowing = followingSet.has((d.userName||'').toLowerCase());
+    let isFollowing = followingSet.has((d.userPhone||d.userName||'').toLowerCase());
     let adminDel = isAdmin() ? `<button onclick="adminDeleteReel('${d.id}')" style="background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 10px;font-size:11px">Admin Delete</button>` : '';
-    return `<div class="reel-card"><div style="position:relative"><video src="${d.url}" controls playsinline preload="metadata" style="width:100%;max-height:600px;background:#000"></video><div style="position:absolute;top:10px;left:10px;background:rgba(0,0,0,0.6);padding:6px 10px;border-radius:10px"><b style="color:gold;font-size:12px">🎵 ${d.title}</b></div><div style="position:absolute;bottom:10px;right:10px;background:gold;color:#000;padding:4px 8px;border-radius:10px;font-size:10px;font-weight:900">সোণৰ অসম</div></div><div style="padding:10px;display:flex;justify-content:space-between;align-items:center"><div><b style="color:gold">${d.title}</b><br><span style="font-size:11px;color:#888">${d.userName} • ${d.district||''}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="followUser('${d.userName}')" style="padding:6px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button><button onclick="likeReel('${d.id}',${d.likes||0})" style="background:#1a1a1a;border:1px solid gold;border-radius:20px;padding:6px 12px;color:gold">❤️ ${d.likes||0}</button>${adminDel}</div></div></div>`;
+    return `<div class="reel-card"><div style="position:relative"><video src="${d.url}" controls playsinline preload="metadata" style="width:100%;max-height:600px;background:#000"></video><div style="position:absolute;top:10px;left:10px;background:rgba(0,0,0,0.6);padding:6px 10px;border-radius:10px"><b style="color:gold;font-size:12px">🎵 ${d.title}</b></div><div style="position:absolute;bottom:10px;right:10px;background:gold;color:#000;padding:4px 8px;border-radius:10px;font-size:10px;font-weight:900">সোণৰ অসম</div></div><div style="padding:10px;display:flex;justify-content:space-between;align-items:center"><div><b style="color:gold">${d.title}</b><br><span style="font-size:11px;color:#888">${d.userName} • ${d.district||''}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="followUser('${d.userName}','${d.userPhone||d.userName}')" style="padding:6px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button><button onclick="likeReel('${d.id}',${d.likes||0})" style="background:#1a1a1a;border:1px solid gold;border-radius:20px;padding:6px 12px;color:gold">❤️ ${d.likes||0}</button>${adminDel}</div></div></div>`;
   }).join('');
 }
 function likeReel(id,l){if(!currentUser){openAuth();return;}if(localStorage.getItem('liked_reel_'+id))return;db.collection("reels").doc(id).update({likes:(l||0)+1});localStorage.setItem('liked_reel_'+id,'1');}
 function adminDeleteReel(id){ if(!isAdmin()) return; if(confirm('Admin: Reel Delete?')) db.collection("reels").doc(id).delete(); }
 function adminDeletePost(id){ if(!isAdmin()) return; if(confirm('Admin: Post Delete?')) db.collection("posts").doc(id).delete(); }
+// ===== DELETE FIX - নম্বৰেৰে চেক =====
+function deletePost(id, ownerPhone, ownerName){ if(!currentUser){alert("Login কৰা!");return;} if(isAdmin()){ if(confirm("Admin Delete?")) db.collection("posts").doc(id).delete(); return; } if(!isOwnerCheck(ownerPhone,ownerName)){ alert("❌ এইটো তোমাৰ Post নহয়! আনৰ Post Delete কৰিব নোৱাৰা!"); return; } if(confirm("Delete?")) db.collection("posts").doc(id).delete(); }
+function deleteReel(id, ownerPhone, ownerName){ if(!currentUser){alert("Login কৰা!");return;} if(isAdmin()){ if(confirm("Admin Delete?")) db.collection("reels").doc(id).delete(); return; } if(!isOwnerCheck(ownerPhone,ownerName)){ alert("❌ এইটো তোমাৰ Reels নহয়!"); return; } if(confirm("Reel Delete?")) db.collection("reels").doc(id).delete(); }
 function renderAuth(){loadProfilePic();const a=document.getElementById('authArea');if(currentUser){a.innerHTML=profilePic?`<img src="${profilePic}" class="profile-pic" onclick="openProfilePage()">`:`<div class="profile-pic" onclick="openProfilePage()">${currentUser.name[0]}</div>`;}else{a.innerHTML=`<button onclick="openAuth()" style="padding:8px 16px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">Login</button>`;}}
 function openAuth(){let n=prompt("নাম?");if(!n)return;let p=prompt("মোবাইল?");if(!p)return;currentUser={name:n.trim(),phone:p.trim()};localStorage.setItem('sonor_user',JSON.stringify(currentUser));loadProfilePic();renderAuth();renderFeed();loadFollows();}
 function logout(){if(!confirm("Logout?"))return;localStorage.removeItem('sonor_user');currentUser=null;profilePic="";followingSet.clear();closeProfile();renderAuth();renderFeed();}
@@ -297,110 +235,62 @@ document.getElementById('profileFile').addEventListener('change',async e=>{let f
 function getStableMemberId(){if(!currentUser)return "SA-0000";let s=localStorage.getItem('sonor_member_id_'+currentUser.phone);if(s)return s;let nid=`SA-${(currentUser.phone||'0000').slice(-4)}-${(currentUser.name||'AX').substring(0,2).toUpperCase()}${Math.floor(100+Math.random()*900)}`;localStorage.setItem('sonor_member_id_'+currentUser.phone,nid);return nid;}
 function openProfilePage(){
   if(!currentUser){openAuth();return;} loadProfilePic(); checkAdminOnProfile(); document.getElementById('profilePage').style.display='block';
-  if(isAdmin()){ document.getElementById('adminLabel').innerHTML = '<span class="admin-badge">👑 ADMIN - তুমি মালিক</span><br><button onclick="changeAdminPin()" style="margin-top:8px;padding:8px 16px;border-radius:20px;background:#fff;color:#000;font-weight:800;border:0">🔑 PIN সলনি কৰা</button><br><button onclick="localStorage.removeItem(\'admin_unlocked\');location.reload()" style="margin-top:6px;padding:6px 12px;border-radius:20px;background:#222;color:#fff;border:1px solid #444;font-size:11px">Admin Lock কৰা</button>'; } else { document.getElementById('adminLabel').innerHTML = ''; }
+  if(isAdmin()){ document.getElementById('adminLabel').innerHTML='<span class="admin-badge">👑 ADMIN - তুমি মালিক</span><br><button onclick="changeAdminPin()" style="margin-top:8px;padding:8px 16px;border-radius:20px;background:#fff;color:#000;font-weight:800;border:0">🔑 PIN সলনি কৰা</button>'; } else { document.getElementById('adminLabel').innerHTML=''; }
   document.getElementById('bigPicArea').innerHTML=profilePic?`<img src="${profilePic}" class="bigPic">`:`<div class="bigPic" style="display:flex;align-items:center;justify-content:center;font-size:50px;background:gold;color:#000;font-weight:900">${currentUser.name[0]}</div>`;
   document.getElementById('profName').innerText=currentUser.name;
-  let myPosts=allPosts.filter(p=>p.userName===currentUser.name); let myReels=allReels.filter(p=>p.userName===currentUser.name);
+  // ===== FIX: PROFILE ত কেৱল নিজৰ Post - Admin হলেও সকলো নাহে =====
+  let myPosts=allPosts.filter(p=> isMyContent(p));
+  let myReels=allReels.filter(p=> isMyContent(p));
   document.getElementById('myPostCount').innerText=myPosts.length + myReels.length;
-  db.collection("follows").where("followingLower","==",currentUser.name.toLowerCase()).get().then(snap=>{
+  // ===== ADMIN PANEL - বেলেগকৈ =====
+  let adminArea=document.getElementById('adminPanelArea');
+  if(isAdmin()){
+    adminArea.innerHTML=`<div class="card" style="border:2px solid #ff2222;background:#1a0000"><b style="color:#ff2222">👑 ADMIN PANEL - সকলো মানুহৰ Post</b><p style="font-size:12px;color:#aaa;margin:6px 0">মুঠ Post: <b style="color:#fff">${allPosts.length}</b> | Reels: <b style="color:#fff">${allReels.length}</b></p><button onclick="showAllForAdmin()" style="padding:10px 16px;border-radius:20px;background:#ff2222;color:#fff;font-weight:900;border:0;width:100%">👀 সকলো Post চোৱা / Delete কৰা</button><div id="adminAllList" style="display:none;margin-top:10px;max-height:400px;overflow-y:auto"></div></div>`;
+  } else { adminArea.innerHTML=''; }
+  db.collection("follows").where("followingPhone","==",currentUser.phone).get().then(snap=>{
     document.getElementById('myFollowerCount').innerText=snap.size;
-    let html = ''; if(snap.empty){ html='<p style="color:#666;font-size:11px;text-align:center">এতিয়াও Followers নাই</p>'; }
-    else { snap.forEach(doc=>{ let d=doc.data(); html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:#000;border:1px solid #333;border-radius:10px;margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:gold;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900">${d.follower[0]}</div><b style="font-size:12px">${d.follower}</b></div><button onclick="followUser('${d.follower}')" style="padding:4px 10px;border-radius:20px;background:gold;color:#000;font-weight:800;border:0;font-size:11px">Follow Back</button></div>`; }); }
+    let html=''; if(snap.empty){ html='<p style="color:#666;font-size:11px;text-align:center">Followers নাই</p>'; }
+    else { snap.forEach(doc=>{ let d=doc.data(); html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:#000;border:1px solid #333;border-radius:10px;margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:gold;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900">${d.follower[0]}</div><b style="font-size:12px">${d.follower}</b></div><button onclick="followUser('${d.follower}','${d.followerPhone||d.follower}')" style="padding:4px 10px;border-radius:20px;background:gold;color:#000;font-weight:800;border:0;font-size:11px">Follow Back</button></div>`; }); }
     document.getElementById('followersListDiv').innerHTML=html;
   });
-  db.collection("follows").where("followerLower","==",currentUser.name.toLowerCase()).get().then(snap=>{
+  db.collection("follows").where("followerPhone","==",currentUser.phone).get().then(snap=>{
     document.getElementById('myFollowingCount').innerText=snap.size;
-    let html=''; if(snap.empty){ html='<p style="color:#666;font-size:11px;text-align:center">এতিয়াও কাকো Follow কৰা নাই</p>'; }
-    else { snap.forEach(doc=>{ let d=doc.data(); html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:#000;border:1px solid #333;border-radius:10px;margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:#222;color:gold;display:flex;align-items:center;justify-content:center;font-weight:900;border:1px solid gold">${d.following[0]}</div><b style="font-size:12px">${d.following}</b></div><button onclick="followUser('${d.following}')" style="padding:4px 10px;border-radius:20px;background:#ff2222;color:#fff;font-weight:800;border:0;font-size:11px">Unfollow</button></div>`; }); }
+    let html=''; if(snap.empty){ html='<p style="color:#666;font-size:11px;text-align:center">কাকো Follow কৰা নাই</p>'; }
+    else { snap.forEach(doc=>{ let d=doc.data(); html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:#000;border:1px solid #333;border-radius:10px;margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:#222;color:gold;display:flex;align-items:center;justify-content:center;font-weight:900;border:1px solid gold">${d.following[0]}</div><b style="font-size:12px">${d.following}</b></div><button onclick="followUser('${d.following}','${d.followingPhone||d.following}')" style="padding:4px 10px;border-radius:20px;background:#ff2222;color:#fff;font-weight:800;border:0;font-size:11px">Unfollow</button></div>`; }); }
     document.getElementById('followingListDiv').innerHTML=html;
   });
-  setTimeout(()=>{
-    let fBox=document.getElementById('statFollowersBox'); let gBox=document.getElementById('statFollowingBox');
-    let fDiv=document.getElementById('followersListDiv'); let gDiv=document.getElementById('followingListDiv');
-    if(fBox && !fBox._bound){ fBox._bound=true; fBox.addEventListener('click', (e)=>{ if(e.target.tagName==='BUTTON') return; let isHidden=fDiv.style.display==='none'||fDiv.style.display===''; gDiv.style.display='none'; fDiv.style.display=isHidden?'block':'none'; }); }
-    if(gBox && !gBox._bound){ gBox._bound=true; gBox.addEventListener('click', (e)=>{ if(e.target.tagName==='BUTTON') return; let isHidden=gDiv.style.display==='none'||gDiv.style.display===''; fDiv.style.display='none'; gDiv.style.display=isHidden?'block':'none'; }); }
-  },300);
+  setTimeout(()=>{ let fBox=document.getElementById('statFollowersBox'); let gBox=document.getElementById('statFollowingBox'); let fDiv=document.getElementById('followersListDiv'); let gDiv=document.getElementById('followingListDiv'); if(fBox && !fBox._bound){ fBox._bound=true; fBox.addEventListener('click', (e)=>{ if(e.target.tagName==='BUTTON') return; let isHidden=fDiv.style.display==='none'||fDiv.style.display===''; gDiv.style.display='none'; fDiv.style.display=isHidden?'block':'none'; }); } if(gBox && !gBox._bound){ gBox._bound=true; gBox.addEventListener('click', (e)=>{ if(e.target.tagName==='BUTTON') return; let isHidden=gDiv.style.display==='none'||gDiv.style.display===''; fDiv.style.display='none'; gDiv.style.display=isHidden?'block':'none'; }); } },300);
   let combined=[...myReels.map(r=>({...r, isReel:true})), ...myPosts.map(p=>({...p, isReel:false}))];
   document.getElementById('myPosts').innerHTML=combined.length?combined.map(d=>{
     let media=''; if(d.isReel){media=`<video src="${d.url}" controls playsinline style="width:100%;border-radius:12px;max-height:500px;background:#000"></video><p style="color:gold;font-size:12px">🎵 ${d.title}</p>`;}
     else { if(d.image){ if(isVideoUrl(d.image)) media+=`<video src="${d.image}" controls playsinline style="width:100%;border-radius:12px;max-height:500px;background:#000"></video>`; else media+=`<img src="${d.image}" style="width:100%;border-radius:12px">`; } if(d.audio) media+=`<div style="margin-top:8px;background:#1a1a1a;border:1px solid #ff69b4;border-radius:12px;padding:8px"><p style="margin:0 0 6px 0;color:#ff69b4;font-size:11px">🎵 Real Song</p><audio controls style="width:100%"><source src="${d.audio}"></audio></div>`; }
-    return `<div class="card"><p>${d.text||d.title||''}</p>${media}<br><button onclick="${d.isReel?`deleteReel('${d.id}','${d.userName}')`:`deletePost('${d.id}','${d.userName}')`}" style="background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete</button></div>`;
+    return `<div class="card"><p>${d.text||d.title||''}</p>${media}<br><button onclick="${d.isReel?`deleteReel('${d.id}','${d.userPhone||''}','${d.userName}')`:`deletePost('${d.id}','${d.userPhone||''}','${d.userName}')`}" style="background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete</button></div>`;
   }).join(''):'<div class="card" style="text-align:center">Post নাই</div>';
   const cpImg=document.getElementById('cardProfileImg'); const cpLet=document.getElementById('cardProfileLetter'); const cName=document.getElementById('cardName');
   if(cName) cName.innerText=currentUser.name; document.getElementById('cardIdShow').innerText=getStableMemberId(); document.getElementById('cardDistrictShow').innerText=selectedDistrict;
   if(profilePic && cpImg){ cpImg.src=profilePic; cpImg.style.display='block'; if(cpLet) cpLet.style.display='none'; }else{ if(cpLet){cpLet.innerText=currentUser.name[0].toUpperCase();cpLet.style.display='block';} if(cpImg) cpImg.style.display='none'; }
 }
-function closeProfile(){document.getElementById('profilePage').style.display='none';}
-function deleteReel(id,o){if(o!==currentUser.name && !isAdmin()){alert("আনৰ Reels নোৱাৰি!");return;}if(confirm("Reel Delete?"))db.collection("reels").doc(id).delete();}
-async function downloadCard(){
-  const cardBg = document.querySelector('#membershipCard img'); const btn = document.querySelector('button[onclick="downloadCard()"]');
-  if(!cardBg){ alert('card-bg.jpg নাই!'); return; } if(!currentUser){ alert('Login কৰা!'); return; } btn.innerText='⏳ Creating HD...';
-  const bgSrc = cardBg.src; const name = currentUser.name; const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
-  canvas.width = 1600; canvas.height = 1000; const bgImg = new Image(); bgImg.crossOrigin='anonymous';
-  bgImg.onload = () => {
-    ctx.drawImage(bgImg,0,0,canvas.width,canvas.height); const photoX = canvas.width/2; const photoY = canvas.height*0.535; const photoR = (canvas.width*0.165)/2;
-    function drawCover(img,x,y,r){ ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip(); const ir = img.width/img.height; let sx,sy,sW,sH; if(ir>1){ sH=img.height; sW=sH; sx=(img.width-sW)/2; sy=0; } else{ sW=img.width; sH=sW; sx=0; sy=(img.height-sH)/2; } ctx.drawImage(img,sx,sy,sW,sH,x-r,y-r,r*2,r*2); ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.strokeStyle='#d4af37'; ctx.lineWidth=6; ctx.stroke(); }
-    const drawName = () => {
-      const nameY = canvas.height*0.735; ctx.font='bold 46px Arial'; ctx.textAlign='center'; const textW = ctx.measureText(name).width;
-      ctx.fillStyle='rgba(0,0,0,0.75)'; ctx.beginPath(); ctx.roundRect(canvas.width/2-textW/2-35,nameY-32,textW+70,48,22); ctx.fill(); ctx.strokeStyle='rgba(212,175,55,0.6)'; ctx.lineWidth=1.5; ctx.stroke();
-      ctx.fillStyle='#fff'; ctx.shadowColor='gold'; ctx.shadowBlur=10; ctx.fillText(name,canvas.width/2,nameY+2); ctx.shadowBlur=0;
-      const link=document.createElement('a'); link.download=`Sonor-Axom-${name.replace(/\s/g,'_')}-FINAL.png`; link.href=canvas.toDataURL('image/png',1.0); link.click(); btn.innerText='⬇️ Download HD Card';
-    };
-    if(profilePic){ const pImg=new Image(); pImg.onload=()=>{ drawCover(pImg,photoX,photoY,photoR); drawName(); }; pImg.onerror=drawName; pImg.src=profilePic; }else{ ctx.beginPath(); ctx.arc(photoX,photoY,photoR,0,Math.PI*2); ctx.fillStyle='#000'; ctx.fill(); ctx.strokeStyle='#d4af37'; ctx.lineWidth=6; ctx.stroke(); ctx.fillStyle='gold'; ctx.font='bold 80px Arial'; ctx.textAlign='center'; ctx.fillText(name[0].toUpperCase(),photoX,photoY+24); drawName(); }
-  }; bgImg.onerror=()=>{alert('card-bg.jpg load fail'); btn.innerText='⬇️ Download HD Card';}; bgImg.src=bgSrc;
+function showAllForAdmin(){
+  if(!isAdmin()) return; let div=document.getElementById('adminAllList'); if(div.style.display==='block'){ div.style.display='none'; return; } div.style.display='block';
+  let all=[...allPosts.map(p=>({...p,isReel:false})), ...allReels.map(r=>({...r,isReel:true}))];
+  div.innerHTML=all.map(d=>`<div style="background:#000;border:1px solid #333;border-radius:10px;padding:8px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="flex:1"><b style="font-size:12px">${d.userName}</b> <span style="font-size:10px;color:#888">${d.userPhone||''}</span><br><span style="font-size:11px;color:#aaa">${(d.text||d.title||'').substring(0,40)}</span></div><button onclick="${d.isReel?`adminDeleteReel('${d.id}')`:`adminDeletePost('${d.id}')`}" style="background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 10px;font-size:11px">Delete</button></div>`).join('')||'<p style="color:#888">Post নাই</p>';
 }
-function deletePost(id,o){if(o!==currentUser.name && !isAdmin()){alert("আনৰ Post নোৱাৰি!");return;}if(confirm("Delete?"))db.collection("posts").doc(id).delete();}
+function closeProfile(){document.getElementById('profilePage').style.display='none';}
 function likePost(id,l){if(!currentUser){openAuth();return;}if(localStorage.getItem('liked_'+id))return;db.collection("posts").doc(id).update({likes:(l||0)+1});localStorage.setItem('liked_'+id,'1');}
 async function commentPost(id){if(!currentUser){openAuth();return;}let t=prompt("Comment:");if(!t)return;let s=await db.collection("posts").doc(id).get();let c=s.data().comments||[];c.push({text:t,user:currentUser.name});await db.collection("posts").doc(id).update({comments:c});}
 function toggleInbox(){ inboxOpen=!inboxOpen; document.getElementById('privateBox').style.display=inboxOpen?'flex':'none'; if(inboxOpen) loadInbox(); }
-function openPrivateChat(t){if(!currentUser){openAuth();return;}if(t===currentUser.name)return;privateTarget=t;document.getElementById('privateTitle').innerText=t;document.getElementById('privateBox').style.display='flex';inboxOpen=true;listenPrivate();}
+function openPrivateChat(t){if(!currentUser){openAuth();return;}if(t===currentUser.name && !privateTarget) return; privateTarget=t;document.getElementById('privateTitle').innerText=t;document.getElementById('privateBox').style.display='flex';inboxOpen=true;listenPrivate();}
 function backToInbox(){privateTarget=null;document.getElementById('privateTitle').innerText="Inbox";loadInbox();}
 function getConvId(a,b){return [a.trim().toLowerCase(),b.trim().toLowerCase()].sort().join("__");}
-function listenPrivate(){
-  if(!privateTarget||!currentUser)return; let convId=getConvId(currentUser.name,privateTarget);
-  db.collection("private_messages").where("convId","==",convId).onSnapshot(s=>{
-    let box=document.getElementById('privateMessages'); box.innerHTML=""; let msgs=[]; s.forEach(doc=>msgs.push(doc.data()));
-    msgs.sort((a,b)=>{ if(!a.createdAt||!b.createdAt) return 0; return a.createdAt.seconds - b.createdAt.seconds; });
-    msgs.forEach(d=>{ box.innerHTML+=`<div style="max-width:78%;padding:8px 12px;border-radius:14px;font-size:13px;${d.from===currentUser.name?'align-self:flex-end;background:gold;color:#000;margin-left:auto':'align-self:flex-start;background:#222;color:#fff'}"><b style="font-size:10px;display:block;opacity:0.7">${d.from}</b>${d.text}</div>`; });
-    box.scrollTop=box.scrollHeight;
-  });
-}
-async function sendPrivate(){
-  if(!currentUser){openAuth();return;} if(!privateTarget){alert("যাক Message কৰিবা Select কৰা!");return;}
-  let txt=document.getElementById('privateText').value.trim(); if(!txt)return;
-  let btn = document.querySelector('#privateBox button[onclick="sendPrivate()"]'); let old = btn.innerText; btn.innerText="...";
-  try{ await db.collection("private_messages").add({convId:getConvId(currentUser.name,privateTarget),from:currentUser.name,to:privateTarget,participants:[currentUser.name.toLowerCase(),privateTarget.toLowerCase()],text:txt,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('privateText').value=""; }catch(e){alert("Send Fail: "+e.message);} btn.innerText=old;
-}
-function loadInbox(){
-  if(!currentUser) return;
-  db.collection("private_messages").where("participants","array-contains",currentUser.name.toLowerCase()).onSnapshot(snap=>{
-    let listDiv=document.getElementById('inboxList'); if(!listDiv) return; let users={};
-    snap.forEach(doc=>{ let d=doc.data(); let other = d.from.toLowerCase()===currentUser.name.toLowerCase() ? d.to : d.from; if(other.toLowerCase()!==currentUser.name.toLowerCase()){ users[other]= (users[other]||0)+1; } });
-    let html = Object.keys(users).map(name=>`<div onclick="openPrivateChat('${name}')" style="padding:6px 10px;margin:2px;background:#111;border:1px solid #222;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span>👤 ${name}</span><span style="background:gold;color:#000;padding:2px 6px;border-radius:10px;font-size:10px">${users[name]}</span></div>`).join('');
-    if(!html) html='<div style="color:#666;font-size:11px;padding:6px">Inbox খালী - Post ত Inbox Click কৰা</div>'; listDiv.innerHTML=html;
-  });
-}
+function listenPrivate(){ if(!privateTarget||!currentUser)return; let convId=getConvId(currentUser.name,privateTarget); db.collection("private_messages").where("convId","==",convId).onSnapshot(s=>{ let box=document.getElementById('privateMessages'); box.innerHTML=""; let msgs=[]; s.forEach(doc=>msgs.push(doc.data())); msgs.sort((a,b)=>{ if(!a.createdAt||!b.createdAt) return 0; return a.createdAt.seconds - b.createdAt.seconds; }); msgs.forEach(d=>{ box.innerHTML+=`<div style="max-width:78%;padding:8px 12px;border-radius:14px;font-size:13px;${d.from===currentUser.name?'align-self:flex-end;background:gold;color:#000;margin-left:auto':'align-self:flex-start;background:#222;color:#fff'}"><b style="font-size:10px;display:block;opacity:0.7">${d.from}</b>${d.text}</div>`; }); box.scrollTop=box.scrollHeight; }); }
+async function sendPrivate(){ if(!currentUser){openAuth();return;} if(!privateTarget){alert("Select কৰা!");return;} let txt=document.getElementById('privateText').value.trim(); if(!txt)return; try{ await db.collection("private_messages").add({convId:getConvId(currentUser.name,privateTarget),from:currentUser.name,to:privateTarget,participants:[currentUser.name.toLowerCase(),privateTarget.toLowerCase()],text:txt,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); document.getElementById('privateText').value=""; }catch(e){alert("Send Fail: "+e.message);} }
+function loadInbox(){ if(!currentUser) return; db.collection("private_messages").where("participants","array-contains",currentUser.name.toLowerCase()).onSnapshot(snap=>{ let listDiv=document.getElementById('inboxList'); if(!listDiv) return; let users={}; snap.forEach(doc=>{ let d=doc.data(); let other=d.from.toLowerCase()===currentUser.name.toLowerCase()?d.to:d.from; if(other.toLowerCase()!==currentUser.name.toLowerCase()){ users[other]=(users[other]||0)+1; } }); let html=Object.keys(users).map(name=>`<div onclick="openPrivateChat('${name}')" style="padding:6px 10px;margin:2px;background:#111;border:1px solid #222;border-radius:10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center"><span>👤 ${name}</span><span style="background:gold;color:#000;padding:2px 6px;border-radius:10px;font-size:10px">${users[name]}</span></div>`).join(''); if(!html) html='<div style="color:#666;font-size:11px;padding:6px">Inbox খালী</div>'; listDiv.innerHTML=html; }); }
 db.collection("posts").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{allPosts=[];s.forEach(d=>allPosts.push({id:d.id,...d.data()}));renderFeed();if(document.getElementById('profilePage').style.display==='block')openProfilePage();});
-function loadFollows(){
-  if(!currentUser){followingSet.clear();return;}
-  db.collection("follows").where("followerLower","==",currentUser.name.toLowerCase()).onSnapshot(snap=>{
-    followingSet.clear(); snap.forEach(d=>{let data=d.data(); if(data.followingLower) followingSet.add(data.followingLower);});
-    renderFeed(); renderReels(); if(document.getElementById('myFollowingCount')) document.getElementById('myFollowingCount').innerText=snap.size;
-  });
-}
-async function followUser(targetName){
-  if(!currentUser){openAuth();return;} 
-  if(targetName.trim()===currentUser.name.trim()){alert("নিজকে Follow নোৱাৰি!");return;}
-  targetName = targetName.trim();
-  let raw = (currentUser.name + "__" + targetName).toLowerCase();
-  let followId = ""; for(let i=0;i<raw.length;i++){ let c=raw[i]; if((c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_') followId+=c; else followId+='_'; }
-  let docRef = db.collection("follows").doc(followId);
-  try{
-    let doc = await docRef.get();
-    if(doc.exists){ await docRef.delete(); followingSet.delete(targetName.toLowerCase()); alert("✓ Unfollowed: "+targetName); }
-    else { await docRef.set({follower:currentUser.name,following:targetName,followerLower:currentUser.name.toLowerCase(),followingLower:targetName.toLowerCase(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}); followingSet.add(targetName.toLowerCase()); alert("✓ Followed: "+targetName); }
-    setTimeout(()=>{ loadFollows(); if(document.getElementById('profilePage').style.display==='block') openProfilePage(); renderFeed(); },800);
-  }catch(e){ alert("Error: "+e.message+"\nRules Publish কৰা!"); }
+function loadFollows(){ if(!currentUser){followingSet.clear();return;} db.collection("follows").where("followerPhone","==",currentUser.phone).onSnapshot(snap=>{ followingSet.clear(); snap.forEach(d=>{let data=d.data(); if(data.followingPhone) followingSet.add(data.followingPhone.toLowerCase()); else if(data.followingLower) followingSet.add(data.followingLower);}); renderFeed(); renderReels(); }); }
+async function followUser(targetName, targetPhone){
+  if(!currentUser){openAuth();return;} if(!targetPhone) targetPhone=targetName; if(targetPhone===currentUser.phone){alert("নিজকে Follow নোৱাৰি!");return;}
+  let followId=(currentUser.phone+"__"+targetPhone).replace(/[^a-z0-9_]/gi,'_').toLowerCase(); let docRef=db.collection("follows").doc(followId);
+  try{ let doc=await docRef.get(); if(doc.exists){ await docRef.delete(); alert("✓ Unfollowed: "+targetName); } else { await docRef.set({follower:currentUser.name,following:targetName,followerPhone:currentUser.phone,followingPhone:targetPhone,followerLower:currentUser.name.toLowerCase(),followingLower:targetName.toLowerCase(),createdAt:firebase.firestore.FieldValue.serverTimestamp()}); alert("✓ Followed: "+targetName); } setTimeout(()=>{ loadFollows(); renderFeed(); },800); }catch(e){ alert("Error: "+e.message); }
 }
 loadFollows();
 function renderFeed(){
@@ -425,15 +315,17 @@ function renderFeed(){
     <select id="allSongsSelect" onchange="selectAnySong(this.value)" style="width:100%;margin-top:8px;padding:10px;border-radius:20px;background:#111;color:#fff;border:1px solid #ff69b4"><option>Loading...</option></select>
   </div>
   <div id="postImgPreview" style="margin-top:8px"></div><div id="postAudioPreview" style="margin-top:8px"></div></div>`+filtered.map(d=>{
-    let liked=localStorage.getItem('liked_'+d.id); let isFollowing = followingSet.has((d.userName||'').toLowerCase());
+    let liked=localStorage.getItem('liked_'+d.id); let isFollowing=followingSet.has((d.userPhone||d.userName||'').toLowerCase());
     let avatar=d.userPhoto?`<img src="${d.userPhoto}" style="width:30px;height:30px;border-radius:50%;border:1px solid gold">`:`<div style="width:30px;height:30px;border-radius:50%;background:gold;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900">${(d.userName||'U')[0]}</div>`;
-    if(currentUser&&d.userName===currentUser.name&&profilePic) avatar=`<img src="${profilePic}" style="width:30px;height:30px;border-radius:50%;border:1px solid gold">`;
+    if(isMyContent(d) && profilePic) avatar=`<img src="${profilePic}" style="width:30px;height:30px;border-radius:50%;border:1px solid gold">`;
     let commentsHtml=(d.comments||[]).map(c=>`<div style="margin-top:6px;padding:6px 10px;background:#1a1a1a;border-radius:10px;font-size:13px"><b>${c.user}:</b> ${c.text}</div>`).join('');
-    let delBtn=(currentUser&&d.userName===currentUser.name)?`<button onclick="deletePost('${d.id}','${d.userName}')" class="btn-action" style="background:#ff2222">Delete</button>`:'';
+    // ===== FIX: Delete বুটাম কেৱল নম্বৰ মিলিলেহে দেখিব =====
+    let isMyPost = isMyContent(d);
+    let delBtn = isMyPost ? `<button onclick="deletePost('${d.id}','${d.userPhone||''}','${d.userName}')" class="btn-action" style="background:#ff2222">Delete</button>` : '';
     let adminBtn = isAdmin() ? `<button onclick="adminDeletePost('${d.id}')" class="btn-action" style="background:#ff2222">Admin Delete</button>` : '';
     let mediaHtml=''; if(d.image){ if(isVideoUrl(d.image)) mediaHtml+=`<video src="${d.image}" controls playsinline preload="metadata" style="width:100%;border-radius:12px;max-height:600px;background:#000;margin-top:8px"></video>`; else mediaHtml+=`<img src="${d.image}" style="width:100%;border-radius:12px;max-height:600px;object-fit:contain;background:#000;margin-top:8px">`; }
     if(d.audio){ mediaHtml+=`<div style="margin-top:8px;background:#1a1a1a;border:1px solid #ff69b4;border-radius:12px;padding:8px"><p style="margin:0 0 6px 0;color:#ff69b4;font-size:11px">🎵 Real Song</p><audio controls style="width:100%"><source src="${d.audio}"></audio></div>`; }
-    let followBtn = ''; if(!currentUser || d.userName!==currentUser.name){ followBtn = `<button onclick="followUser('${d.userName}')" style="padding:5px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button>`; } else { followBtn = `<span style="padding:5px 10px;border-radius:20px;background:#222;color:#888;font-size:10px">You</span>`; }
+    let followBtn=''; if(!currentUser || !isMyContent(d)){ followBtn=`<button onclick="followUser('${d.userName}','${d.userPhone||d.userName}')" style="padding:5px 12px;border-radius:20px;background:${isFollowing?'#222':'gold'};color:${isFollowing?'gold':'#000'};font-weight:800;border:1px solid gold;font-size:11px">${isFollowing?'✓ Following':'👥 Follow'}</button>`; } else { followBtn=`<span style="padding:5px 10px;border-radius:20px;background:#222;color:#888;font-size:10px">You</span>`; }
     return `<div class="card"><div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px">${avatar}<div><b>${d.userName}</b><br><span style="color:#888;font-size:10px">${d.district||''}</span></div></div>${followBtn}</div><p style="margin:10px 0">${d.text||''}</p>${mediaHtml}<div style="display:flex;gap:5px;margin-top:10px;flex-wrap:wrap"><button onclick="likePost('${d.id}',${d.likes||0})" class="btn-action" style="background:${liked?'gold':'#1a1a1a'};color:${liked?'#000':'#fff'}">❤️ ${d.likes||0}</button><button onclick="commentPost('${d.id}')" class="btn-action">💬 ${(d.comments||[]).length}</button><button onclick="openPrivateChat('${d.userName}')" class="btn-action" style="border-color:gold;color:gold">💬 Inbox</button>${delBtn}${adminBtn}</div>${commentsHtml}</div>`;
   }).join('');
   let imgInp=document.getElementById('postImageFile'); if(imgInp && !imgInp._bound){imgInp._bound=true;imgInp.addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;let compressed=await compressImage(file,1920,0.85);selectedPostImage=compressed;let pv=document.getElementById('postImgPreview');if(pv) pv.innerHTML=`<div style="position:relative"><img src="${compressed}" style="width:100%;max-height:400px;border-radius:12px"><button onclick="clearPostImage()" style="position:absolute;top:8px;right:8px;padding:6px 12px;border-radius:20px;background:#ff2222;color:#fff;border:0">X</button></div>`;});}
@@ -446,83 +338,36 @@ function clearPostAudio(){selectedPostAudio=null;selectedPostAudioUrl="";let p=d
 async function createPostReal(){
   if(!currentUser){openAuth();return;} let txtEl=document.getElementById('postText');let txt=txtEl?txtEl.value.trim():""; let dist=document.getElementById('fDist')?document.getElementById('fDist').value||selectedDistrict:selectedDistrict;
   if(!txt && !selectedPostImage && !selectedPostAudio && !selectedPostAudioUrl){alert("লিখা, Photo বা গীত দিয়া!");return;} if(txtEl) txtEl.placeholder="Uploading...";
-  try{
-    let audioUrl = selectedPostAudioUrl || "";
-    if(selectedPostAudio && !audioUrl){ let fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',selectedPostAudio); let resp=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd}); audioUrl=(await resp.text()).trim(); if(!audioUrl.startsWith('http')) throw new Error('Audio fail'); }
-    await db.collection("posts").add({text:txt,image:selectedPostImage||"",audio:audioUrl||"",district:dist,likes:0,comments:[],userName:currentUser.name,userPhoto:profilePic||"",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-    if(txtEl){txtEl.value="";txtEl.placeholder="কি ভাবিছা?";} clearPostImage();clearPostAudio();
-  }catch(err){alert('Error: '+err.message); if(txtEl) txtEl.placeholder="কি ভাবিছা?";}
+  try{ let audioUrl=selectedPostAudioUrl||""; if(selectedPostAudio && !audioUrl){ let fd=new FormData();fd.append('reqtype','fileupload');fd.append('fileToUpload',selectedPostAudio); let resp=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd}); audioUrl=(await resp.text()).trim(); if(!audioUrl.startsWith('http')) throw new Error('Audio fail'); }
+    await db.collection("posts").add({text:txt,image:selectedPostImage||"",audio:audioUrl||"",district:dist,likes:0,comments:[],userName:currentUser.name,userPhone:currentUser.phone,userPhoto:profilePic||"",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    if(txtEl){txtEl.value="";txtEl.placeholder="কি ভাবিছা?";} clearPostImage();clearPostAudio(); }catch(err){alert('Error: '+err.message); if(txtEl) txtEl.placeholder="কি ভাবিছা?";}
 }
-
-// ===== গাঁৱৰ বজাৰ + ADMIN =====
-let bazarItems=[]; let bazarCat='All';
-let bazarCats=['All','গৰু / ছাগলী','গামোচা / কাপোৰ','শাক-পাচলি','Secondhand'];
+async function downloadCard(){
+  const cardBg=document.querySelector('#membershipCard img'); const btn=document.querySelector('button[onclick="downloadCard()"]');
+  if(!cardBg){ alert('card-bg.jpg নাই!'); return; } if(!currentUser){ alert('Login কৰা!'); return; } btn.innerText='⏳ Creating HD...';
+  const bgSrc=cardBg.src; const name=currentUser.name; const canvas=document.createElement('canvas'); const ctx=canvas.getContext('2d'); canvas.width=1600; canvas.height=1000; const bgImg=new Image(); bgImg.crossOrigin='anonymous';
+  bgImg.onload=()=>{ ctx.drawImage(bgImg,0,0,canvas.width,canvas.height); const photoX=canvas.width/2; const photoY=canvas.height*0.535; const photoR=(canvas.width*0.165)/2;
+    function drawCover(img,x,y,r){ ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip(); const ir=img.width/img.height; let sx,sy,sW,sH; if(ir>1){ sH=img.height; sW=sH; sx=(img.width-sW)/2; sy=0; } else{ sW=img.width; sH=sW; sx=0; sy=(img.height-sH)/2; } ctx.drawImage(img,sx,sy,sW,sH,x-r,y-r,r*2,r*2); ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.strokeStyle='#d4af37'; ctx.lineWidth=6; ctx.stroke(); }
+    const drawName=()=>{ const nameY=canvas.height*0.735; ctx.font='bold 46px Arial'; ctx.textAlign='center'; const textW=ctx.measureText(name).width; ctx.fillStyle='rgba(0,0,0,0.75)'; ctx.beginPath(); ctx.roundRect(canvas.width/2-textW/2-35,nameY-32,textW+70,48,22); ctx.fill(); ctx.strokeStyle='rgba(212,175,55,0.6)'; ctx.lineWidth=1.5; ctx.stroke(); ctx.fillStyle='#fff'; ctx.shadowColor='gold'; ctx.shadowBlur=10; ctx.fillText(name,canvas.width/2,nameY+2); ctx.shadowBlur=0; const link=document.createElement('a'); link.download=`Sonor-Axom-${name.replace(/\s/g,'_')}-FINAL.png`; link.href=canvas.toDataURL('image/png',1.0); link.click(); btn.innerText='⬇️ Download HD Card'; };
+    if(profilePic){ const pImg=new Image(); pImg.onload=()=>{ drawCover(pImg,photoX,photoY,photoR); drawName(); }; pImg.onerror=drawName; pImg.src=profilePic; }else{ ctx.beginPath(); ctx.arc(photoX,photoY,photoR,0,Math.PI*2); ctx.fillStyle='#000'; ctx.fill(); ctx.strokeStyle='#d4af37'; ctx.lineWidth=6; ctx.stroke(); ctx.fillStyle='gold'; ctx.font='bold 80px Arial'; ctx.textAlign='center'; ctx.fillText(name[0].toUpperCase(),photoX,photoY+24); drawName(); } }; bgImg.onerror=()=>{alert('card-bg.jpg load fail'); btn.innerText='⬇️ Download HD Card';}; bgImg.src=bgSrc;
+}
+let bazarItems=[]; let bazarCat='All'; let bazarCats=['All','গৰু / ছাগলী','গামোচা / কাপোৰ','শাক-পাচলি','Secondhand'];
 db.collection("bazar").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{ bazarItems=[]; s.forEach(d=>bazarItems.push({id:d.id,...d.data()})); if(currentTab==='bazar') renderBazar(); });
 function renderBazar(){
-  const feed=document.getElementById('bazarFeed'); if(!feed) return;
-  let pendingCount = bazarItems.filter(p=>p.status==='pending').length;
-  let adminTop = '';
-  if(isAdmin()){
-    adminTop = `<div class="card" style="border:2px solid #ff2222;background:#1a0000"><b style="color:#ff2222">👑 ADMIN PANEL</b><p style="margin:6px 0;font-size:13px">Pending Approve কৰিবলৈ আছে: <b style="color:gold;font-size:18px">${pendingCount}</b> টা</p><p style="font-size:11px;color:#aaa">তুমি Approve নকৰালৈকে মানুহে নেদেখে</p></div>`;
-  }
-  let filtered = bazarCat==='All' ? bazarItems : bazarItems.filter(p=>p.cat===bazarCat);
-  let visible = isAdmin() ? filtered : filtered.filter(p=>p.status==='approved' || !p.status);
-  let filteredDistrict = selectedDistrict==="All" ? visible : visible.filter(p=>!p.district || p.district===selectedDistrict || p.district==="All");
-  let catBtns = bazarCats.map(c=>`<button onclick="filterBazar('${c}')" style="white-space:nowrap;padding:7px 14px;border-radius:20px;border:1px solid ${bazarCat===c?'gold':'#333'};background:${bazarCat===c?'gold':'#151515'};color:${bazarCat===c?'#000':'#fff'};font-weight:700;font-size:12px">${c==='All'?'সকলো':c}</button>`).join('');
-  feed.innerHTML = adminTop + `
-  <div class="card" style="border:2px solid gold">
-    <h3 style="color:gold;margin:0">🛒 গাঁৱৰ বজাৰ - FREE</h3>
-    <p style="color:#aaa;font-size:12px;margin:6px 0">ফটো দিয়া + দাম + নম্বৰ লিখা - Admin Approve কৰিলে উঠিব</p>
-    <input id="bazarTitle" placeholder="কি বস্তু? যেনে: ছাগলী, পুৰণা চাইকেল" class="bazar-input">
-    <input id="bazarPrice" type="number" placeholder="দাম ₹ - যেনে: 8500" class="bazar-input">
-    <input id="bazarPhone" type="tel" placeholder="তোমাৰ নম্বৰ লিখা - যেনে: 98640 12345" class="bazar-input">
-    <select id="bazarCatSel" class="bazar-input"><option>গৰু / ছাগলী</option><option>গামোচা / কাপোৰ</option><option>শাক-পাচলি</option><option>Secondhand</option></select>
-    <input type="file" id="bazarFile" accept="image/*" class="bazar-input">
-    <button onclick="postBazar()" style="width:100%;padding:12px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">🛒 বজাৰত দিয়া - FREE</button>
-  </div>
-  <div style="display:flex;gap:8px;overflow-x:auto;padding:10px">${catBtns}</div>
-  ` + (filteredDistrict.length ? filteredDistrict.map(d=>`
-    <div class="card" style="${d.status==='pending'?'border:2px solid #ff8c00':''}">
-      ${d.status==='pending' ? '<span class="pending-badge">⏳ PENDING - Admin Approve লাগে</span>' : ''}
-      ${d.image ? `<img src="${d.image}" style="width:100%;border-radius:12px;max-height:400px;object-fit:cover;margin-top:8px">` : ''}
-      <h3 style="margin:10px 0 4px 0">${d.title}</h3>
-      <p style="color:#aaa;font-size:12px;margin:0">${d.cat} • ${d.userName} • ${d.district||''}</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
-        <b style="color:gold;font-size:22px">দাম: ₹${d.price}</b>
-        <a href="tel:${d.phone}" style="padding:10px 18px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;text-decoration:none">📞 Call কৰক</a>
-      </div>
-      <p style="font-size:11px;color:#888;margin:6px 0 0 0">📞 ${d.phone}</p>
-      ${isAdmin() ? `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        ${d.status==='pending' ? `<button onclick="approveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;border:0">✅ Approve</button>` : `<button onclick="unapproveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff8c00;color:#000;font-weight:900;border:0">⏸️ Hide কৰা</button>`}
-        <button onclick="deleteBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff2222;color:#fff;font-weight:900;border:0">🗑️ Delete</button>
-      </div>` : ''}
-      ${!isAdmin() && currentUser && d.userName===currentUser.name ? `<button onclick="deleteBazar('${d.id}')" style="margin-top:10px;background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete / Sold</button>` : ''}
-    </div>`).join('') : '<div class="card" style="text-align:center;color:#888">এতিয়াও বস্তু নাই - তুমিয়েই প্ৰথম দিয়া!</div>');
+  const feed=document.getElementById('bazarFeed'); if(!feed) return; let pendingCount=bazarItems.filter(p=>p.status==='pending').length;
+  let adminTop=''; if(isAdmin()){ adminTop=`<div class="card" style="border:2px solid #ff2222;background:#1a0000"><b style="color:#ff2222">👑 ADMIN PANEL</b><p style="margin:6px 0;font-size:13px">Pending: <b style="color:gold;font-size:18px">${pendingCount}</b> টা</p></div>`; }
+  let filtered=bazarCat==='All'?bazarItems:bazarItems.filter(p=>p.cat===bazarCat); let visible=isAdmin()?filtered:filtered.filter(p=>p.status==='approved'||!p.status); let filteredDistrict=selectedDistrict==="All"?visible:visible.filter(p=>!p.district||p.district===selectedDistrict||p.district==="All");
+  let catBtns=bazarCats.map(c=>`<button onclick="filterBazar('${c}')" style="white-space:nowrap;padding:7px 14px;border-radius:20px;border:1px solid ${bazarCat===c?'gold':'#333'};background:${bazarCat===c?'gold':'#151515'};color:${bazarCat===c?'#000':'#fff'};font-weight:700;font-size:12px">${c==='All'?'সকলো':c}</button>`).join('');
+  feed.innerHTML=adminTop+`<div class="card" style="border:2px solid gold"><h3 style="color:gold;margin:0">🛒 গাঁৱৰ বজাৰ - FREE</h3><p style="color:#aaa;font-size:12px;margin:6px 0">ফটো + দাম + নম্বৰ - Admin Approve কৰিলে উঠিব</p><input id="bazarTitle" placeholder="কি বস্তু? যেনে: ছাগলী, পুৰণা চাইকেল" class="bazar-input"><input id="bazarPrice" type="number" placeholder="দাম ₹ - যেনে: 8500" class="bazar-input"><input id="bazarPhone" type="tel" placeholder="তোমাৰ নম্বৰ - যেনে: 98640 12345" class="bazar-input"><select id="bazarCatSel" class="bazar-input"><option>গৰু / ছাগলী</option><option>গামোচা / কাপোৰ</option><option>শাক-পাচলি</option><option>Secondhand</option></select><input type="file" id="bazarFile" accept="image/*" class="bazar-input"><button onclick="postBazar()" style="width:100%;padding:12px;border-radius:20px;background:gold;color:#000;font-weight:900;border:0">🛒 বজাৰত দিয়া - FREE</button></div><div style="display:flex;gap:8px;overflow-x:auto;padding:10px">${catBtns}</div>`+(filteredDistrict.length?filteredDistrict.map(d=>`<div class="card" style="${d.status==='pending'?'border:2px solid #ff8c00':''}">${d.status==='pending'?'<span class="pending-badge">⏳ PENDING - Admin Approve লাগে</span>':''}${d.image?`<img src="${d.image}" style="width:100%;border-radius:12px;max-height:400px;object-fit:cover;margin-top:8px">`:''}<h3 style="margin:10px 0 4px 0">${d.title}</h3><p style="color:#aaa;font-size:12px;margin:0">${d.cat} • ${d.userName} • ${d.district||''}</p><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="color:gold;font-size:22px">দাম: ₹${d.price}</b><a href="tel:${d.phone}" style="padding:10px 18px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;text-decoration:none">📞 Call কৰক</a></div><p style="font-size:11px;color:#888;margin:6px 0 0 0">📞 ${d.phone}</p>${isAdmin()?`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${d.status==='pending'?`<button onclick="approveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#00ff88;color:#000;font-weight:900;border:0">✅ Approve</button>`:`<button onclick="unapproveBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff8c00;color:#000;font-weight:900;border:0">⏸️ Hide কৰা</button>`}<button onclick="deleteBazar('${d.id}')" style="flex:1;padding:10px;border-radius:20px;background:#ff2222;color:#fff;font-weight:900;border:0">🗑️ Delete</button></div>`:''}${!isAdmin() && isMyContent(d)?`<button onclick="deleteBazar('${d.id}')" style="margin-top:10px;background:#ff2222;color:#fff;border:0;border-radius:20px;padding:6px 12px">Delete / Sold</button>`:''}</div>`).join(''):'<div class="card" style="text-align:center;color:#888">এতিয়াও বস্তু নাই - তুমিয়েই প্ৰথম দিয়া!</div>');
 }
 function filterBazar(c){ bazarCat=c; renderBazar(); }
 async function postBazar(){
-  if(!currentUser){ openAuth(); return; }
-  let title=document.getElementById('bazarTitle').value.trim();
-  let price=document.getElementById('bazarPrice').value.trim();
-  let phone=document.getElementById('bazarPhone').value.trim();
-  let cat=document.getElementById('bazarCatSel').value;
-  let file=document.getElementById('bazarFile').files[0];
-  if(!title || !price){ alert('নাম + দাম লিখা!'); return; }
-  if(!phone || phone.length < 10){ alert('নম্বৰ লিখা! 10 টা সংখ্যা লাগিব'); return; }
-  if(!file){ alert('ফটো দিয়া!'); return; }
-  try{
-    let img = await compressImage(file, 1200, 0.8);
-    let status = isAdmin() ? 'approved' : 'pending';
-    await db.collection("bazar").add({ title:title, price:price, cat:cat, image:img, userName:currentUser.name, phone:phone, status:status, district:selectedDistrict, createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-    if(status==='pending') alert('✅ পঠাই দিলা! Admin Approve কৰিলে বজাৰত উঠিব');
-    else alert('✅ বজাৰত উঠিল! (Admin)');
-    document.getElementById('bazarTitle').value=''; document.getElementById('bazarPrice').value=''; document.getElementById('bazarPhone').value=''; document.getElementById('bazarFile').value='';
-    renderBazar();
-  }catch(e){ alert('Error: '+e.message); }
+  if(!currentUser){ openAuth(); return; } let title=document.getElementById('bazarTitle').value.trim(); let price=document.getElementById('bazarPrice').value.trim(); let phone=document.getElementById('bazarPhone').value.trim(); let cat=document.getElementById('bazarCatSel').value; let file=document.getElementById('bazarFile').files[0];
+  if(!title || !price){ alert('নাম + দাম লিখা!'); return; } if(!phone || phone.length < 10){ alert('নম্বৰ লিখা! 10 টা সংখ্যা লাগিব'); return; } if(!file){ alert('ফটো দিয়া!'); return; }
+  try{ let img=await compressImage(file,1200,0.8); let status=isAdmin()?'approved':'pending'; await db.collection("bazar").add({title:title,price:price,cat:cat,image:img,userName:currentUser.name,userPhone:currentUser.phone,phone:phone,status:status,district:selectedDistrict,createdAt:firebase.firestore.FieldValue.serverTimestamp()}); if(status==='pending') alert('✅ পঠাই দিলা! Admin Approve কৰিলে উঠিব'); else alert('✅ বজাৰত উঠিল! (Admin)'); document.getElementById('bazarTitle').value=''; document.getElementById('bazarPrice').value=''; document.getElementById('bazarPhone').value=''; document.getElementById('bazarFile').value=''; renderBazar(); }catch(e){ alert('Error: '+e.message); }
 }
 function approveBazar(id){ if(!isAdmin()) return; db.collection("bazar").doc(id).update({status:'approved'}); }
 function unapproveBazar(id){ if(!isAdmin()) return; db.collection("bazar").doc(id).update({status:'pending'}); }
-function deleteBazar(id){ if(!isAdmin() && !currentUser) return; if(confirm('Delete / Sold?')) db.collection("bazar").doc(id).delete(); }
-
+function deleteBazar(id){ if(confirm('Delete / Sold?')) db.collection("bazar").doc(id).delete(); }
 renderAuth();
 </script></body></html>
